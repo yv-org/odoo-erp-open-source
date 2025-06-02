@@ -88,14 +88,27 @@ patch(PaymentForm.prototype, {
     async _initiatePaymentFlow(providerCode, paymentOptionId, paymentMethodCode, flow) {
         if (document.querySelector('.o_donation_payment_form')) {
             const mandatoryFields = {
-                'name': _t('Name'),
-                'email': _t('Email'),
-                'country_id': _t('Country'),
+                partner_name: _t("Name"),
+                partner_email: _t("Email"),
+                partner_country_id: _t("Country"),
             };
+            const donationFormEl = document.querySelector("#o_donation_field_form");
+
+            // This code is added here because setting a custom field as
+            // required in the form does not work. So, we are manually checking
+            // if the field is mandatory.
+            donationFormEl.querySelectorAll(".s_website_form_required").forEach((field) => {
+                const inputEl = field.querySelector("input, select, textarea");
+                if (inputEl && inputEl.name) {
+                    mandatoryFields[inputEl.name] = field.textContent.trim();
+                }
+            });
 
             let firstInvalidFieldEl;
             for (const id in mandatoryFields) {
-                const fieldEl = this.el.querySelector(`input[name="${id}"],select[name="${id}"]`);
+                const fieldEl = donationFormEl.querySelector(
+                    `.s_website_form_input:is([id="${id}"], [name="${id}"])`
+                );
                 const isInvalid =
                     !fieldEl.value.trim() || (id === "email" && !fieldEl.checkValidity());
                 fieldEl.classList.toggle("is-invalid", isInvalid);
@@ -128,6 +141,31 @@ patch(PaymentForm.prototype, {
      */
     _prepareTransactionRouteParams() {
         const transactionRouteParams = super._prepareTransactionRouteParams(...arguments);
+
+        const getFormData = (formSelector) => {
+            const formEl = document.querySelector(formSelector);
+            if (!formEl) {
+                return {};
+            }
+            const formData = new FormData(formEl);
+            const partnerDetails = {};
+            formData.forEach((value, key) => {
+                const fieldEl = formEl.querySelector(`[name="${CSS.escape(key)}"]`);
+                const modelRequiredFieldEl = fieldEl.closest(".s_website_form_model_required");
+                if (fieldEl) {
+                    const targetKey = modelRequiredFieldEl ? fieldEl.id : key;
+                    partnerDetails[targetKey] = partnerDetails[targetKey]
+                        ? [].concat(partnerDetails[targetKey], value)
+                        : value;
+                }
+            });
+            return partnerDetails;
+        };
+        const partnerDetails = getFormData("#o_donation_field_form");
+        if (this.el.querySelector("#donation_comment")?.value) {
+            partnerDetails["Donation comment"] = this.el.querySelector("#donation_comment").value;
+        }
+
         return document.querySelector('.o_donation_payment_form')
             ? {
             ...transactionRouteParams,
@@ -135,11 +173,7 @@ patch(PaymentForm.prototype, {
             currency_id: this.paymentContext['currencyId']
                     ? parseInt(this.paymentContext['currencyId']) : null,
             reference_prefix:this.paymentContext['referencePrefix']?.toString(),
-            partner_details: {
-                name: this.el.querySelector('input[name="name"]').value,
-                email: this.el.querySelector('input[name="email"]').value,
-                country_id: this.el.querySelector('select[name="country_id"]').value,
-            },
+            partner_details: partnerDetails,
             donation_comment: this.el.querySelector('#donation_comment').value,
             donation_recipient_email: this.el.querySelector(
                 'input[name="donation_recipient_email"]'
