@@ -2,10 +2,11 @@ import { uuidv4 } from "@point_of_sale/utils";
 import { getService, makeDialogMockEnv, mountWithCleanup } from "@web/../tests/web_test_helpers";
 import { animationFrame, tick, waitFor, waitUntil } from "@odoo/hoot-dom";
 import { Deferred } from "@odoo/hoot-mock";
+import { expect, destroy } from "@odoo/hoot";
 import { MainComponentsContainer } from "@web/core/main_components_container";
 import { patch } from "@web/core/utils/patch";
 import { onMounted } from "@odoo/owl";
-import { expect } from "@odoo/hoot";
+import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 
 const { DateTime } = luxon;
 
@@ -130,3 +131,37 @@ export const dialogActions = async (action, steps = []) => {
     // Return the result of the action
     return await promise;
 };
+
+export const createPaymentLine = (store, order, paymentMethod, data = {}) =>
+    store.models["pos.payment"].create({
+        amount: 10,
+        payment_method_id: paymentMethod.id,
+        pos_order_id: order.id,
+        write_date: DateTime.now(),
+        create_date: DateTime.now(),
+        ...data,
+    });
+
+export const activateMountingDialogs = async (env) => {
+    const dialog = await mountWithCleanup(ConfirmationDialog, {
+        env,
+        props: {
+            title: "Title",
+            body: "Body",
+            confirm: () => false,
+            cancel: () => true,
+            dismiss: () => false,
+            close: () => {},
+        },
+    });
+    destroy(dialog);
+    await animationFrame();
+};
+
+export const normalizeFunctionsInObject = (obj) =>
+    Object.fromEntries(
+        Object.entries(obj).map(([key, value]) => [
+            key,
+            typeof value === "function" ? "function" : value,
+        ])
+    );
