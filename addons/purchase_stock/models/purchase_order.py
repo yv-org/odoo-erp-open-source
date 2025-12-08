@@ -474,12 +474,6 @@ class PurchaseOrder(models.Model):
             )
         return super()._get_product_catalog_order_line_info(product_ids, child_field=child_field, **kwargs)
 
-    def _get_product_price_and_data(self, product):
-        """ Fetch the product's data used by the purchase's catalog."""
-        res = super()._get_product_price_and_data(product)
-        res["suggested_qty"] = product.suggested_qty
-        return res
-
     def _add_reference(self, references):
         """ link the given references to the list of references. """
         self.ensure_one()

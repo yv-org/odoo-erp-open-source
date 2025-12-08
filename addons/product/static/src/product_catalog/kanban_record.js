@@ -59,8 +59,23 @@ export class ProductCatalogKanbanRecord extends KanbanRecord {
     //--------------------------------------------------------------------------
 
     async _updateQuantity() {
-        const price = await this._updateQuantityAndGetPrice();
-        this.productCatalogData.price = parseFloat(price);
+        const { price, productUnitPrice, revertToDefaultUoM, uomDisplayName } =
+            await this._updateQuantityAndGetPrice();
+        this.productCatalogData.price = price ? parseFloat(price) : 0.0;
+        // To update the productUnitPrice in Purchase, if a match happens with another price
+        this.productCatalogData.productUnitPrice = productUnitPrice
+            ? parseFloat(productUnitPrice)
+            : this.productCatalogData.price;
+        // Reset to vendor's unit at deletion from purchase and vendor bills.
+        this.productCatalogData.uomDisplayName =
+            uomDisplayName || this.productCatalogData.uomDisplayName;
+        // check if from sales or mrp or customer invoice, at deletion,
+        if (revertToDefaultUoM) {
+            this.productCatalogData.uomDisplayName =
+                this.productCatalogData.productUomDisplayName ||
+                this.productCatalogData.uomDisplayName;
+            delete this.productCatalogData.productUomDisplayName;
+        }
     }
 
     _updateQuantityAndGetPrice() {
@@ -74,7 +89,9 @@ export class ProductCatalogKanbanRecord extends KanbanRecord {
             quantity: this.productCatalogData.quantity,
             res_model: this.env.orderResModel,
             child_field: this.env.childField,
-        }
+            // add uom in order to allow changing uom directly from the catalog
+            uom_id: this.productCatalogData.uomId,
+        };
     }
 
     //--------------------------------------------------------------------------

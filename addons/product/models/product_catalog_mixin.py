@@ -72,6 +72,7 @@ class ProductCatalogMixin(models.AbstractModel):
                 'productType': string
                 'price': float
                 'uomDisplayName': string
+                'productUomDisplayName': string (optional)
                 'code': string (optional)
                 'readOnly': bool (optional)
             }
@@ -80,12 +81,13 @@ class ProductCatalogMixin(models.AbstractModel):
             product.id: {
                 'productType': product.type,
                 'uomDisplayName': product.uom_id.display_name,
+                'productUomDisplayName': product.uom_id.display_name,
                 'code': product.code if product.code else '',
             }
             for product in products
         }
 
-    def _get_product_catalog_order_line_info(self, product_ids, child_field=False, **kwargs):
+    def _get_product_catalog_order_line_info(self, product_ids, child_field=False, uom_id=False, **kwargs):
         """ Returns products information to be shown in the catalog.
         :param list product_ids: The products currently displayed in the product catalog, as a list
                                  of `product.product` ids.
@@ -98,6 +100,7 @@ class ProductCatalogMixin(models.AbstractModel):
                 'productType': string
                 'price': float
                 'uomDisplayName': string
+                'productUomDisplayName': string (optional)
                 'code': string (optional)
                 'readOnly': bool (optional)
             }
@@ -115,7 +118,7 @@ class ProductCatalogMixin(models.AbstractModel):
 
         default_data = self._default_order_line_values(child_field)
         products = self.env['product.product'].browse(product_ids)
-        product_data = self._get_product_catalog_order_data(products, **kwargs)
+        product_data = self._get_product_catalog_order_data(products, uom_id=uom_id, **kwargs)
 
         for product_id, data in product_data.items():
             if product_id in order_line_info:
@@ -138,14 +141,15 @@ class ProductCatalogMixin(models.AbstractModel):
         """
         return False
 
-    def _update_order_line_info(self, product_id, quantity, **kwargs):
+    def _update_order_line_info(self, product_id, quantity, uom_id=False, **kwargs):
         """ Update the line information for a given product or create a new one if none exists yet.
         Must be overrided by each model using this mixin.
         :param int product_id: The product, as a `product.product` id.
         :param int quantity: The product's quantity.
         :param dict kwargs: additional values given for inherited models.
         :return: The unit price of the product, based on the pricelist of the
-                 purchase order and the quantity selected.
-        :rtype: float
+                 purchase order and the quantity selected, the price per product unit
+                 and the uom display name only if a line has been removed except from purchase.
+        :rtype: dict
         """
-        return 0
+        return {'price': 0}

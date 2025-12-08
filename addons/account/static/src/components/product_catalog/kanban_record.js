@@ -1,6 +1,6 @@
 import { useSubEnv } from "@odoo/owl";
 import { ProductCatalogKanbanRecord } from "@product/product_catalog/kanban_record";
-import { ProductCatalogAccountMoveLine } from "./account_move_line";
+// import { ProductCatalogAccountMoveLine } from "./account_move_line";
 import { patch } from "@web/core/utils/patch";
 
 patch(ProductCatalogKanbanRecord.prototype, {
@@ -11,13 +11,6 @@ patch(ProductCatalogKanbanRecord.prototype, {
             ...this.env,
             selectedSectionId: this.env.searchModel.selectedSection?.sectionId,
         });
-    },
-
-    get orderLineComponent() {
-        if (this.env.orderResModel === "account.move") {
-            return ProductCatalogAccountMoveLine;
-        }
-        return super.orderLineComponent;
     },
 
     _getUpdateQuantityAndGetPriceParams() {
