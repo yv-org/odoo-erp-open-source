@@ -25,6 +25,13 @@
                         <i class="fa fa-money" role="img" title="Open the money details popup"/>
                     </div>
                 </div>
+                <t t-set="difference" t-value="parseFloat(this.state.openingCash) - this.pos.session.cash_register_balance_start" />
+                <div class="mt-1" t-if="difference &lt; 0">
+                    <small class="text-danger">
+                        Difference from last closing :
+                        <strong t-esc="env.utils.formatCurrency(difference)"/>
+                    </small>
+                </div>
             </div>
             <div class="opening-notes-container d-flex flex-column align-items-start">
                 <label class="form-label" for="openingNotes">Opening note</label>
