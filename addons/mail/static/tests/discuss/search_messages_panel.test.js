@@ -350,3 +350,40 @@ test("Search a message containing single quotes", async () => {
     triggerHotkey("Enter");
     await contains(".o-mail-SearchMessagesPanel .o-mail-Message");
 });
+
+test.tags("desktop");
+test("Search a message by author name", async () => {
+    const pyEnv = await startServer();
+    const channelId = pyEnv["discuss.channel"].create({ name: "General" });
+    const guestId = pyEnv["mail.guest"].create({ name: "Saul Goodman" });
+    pyEnv["mail.message"].create({
+        author_id: serverState.partnerId,
+        body: "Hello",
+        message_type: "comment",
+        model: "discuss.channel",
+        res_id: channelId,
+    });
+    pyEnv["mail.message"].create({
+        author_guest_id: guestId,
+        body: "It's all good man",
+        message_type: "comment",
+        model: "discuss.channel",
+        res_id: channelId,
+    });
+    await start();
+    await openDiscuss(channelId);
+    await contains(".o-mail-Message", { count: 2 });
+    await click("button[title='Search Messages']");
+    await insertText(".o_searchview_input", "Mitchell");
+    triggerHotkey("Enter");
+    await contains(
+        `.o-mail-SearchMessagesPanel .o-mail-Message-author .${HIGHLIGHT_CLASS}:text('Mitchell')`
+    );
+    await contains(".o-mail-SearchMessagesPanel .o-mail-Message-body:text('Hello')");
+    await insertText(".o_searchview_input", "Saul", { replace: true });
+    triggerHotkey("Enter");
+    await contains(
+        `.o-mail-SearchMessagesPanel .o-mail-Message-author .${HIGHLIGHT_CLASS}:text('Saul')`
+    );
+    await contains(".o-mail-SearchMessagesPanel .o-mail-Message-body:text('It's all good man')");
+});
