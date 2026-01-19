@@ -30,7 +30,7 @@
         'views/hr_version_views.xml',
         'views/hr_contract_template_views.xml',
         'views/hr_departure_reason_views.xml',
-        'views/hr_contract_type_views.xml',
+        'views/hr_employee_type_views.xml',
         'views/hr_job_views.xml',
         'views/hr_employee_category_views.xml',
         'views/hr_employee_public_views.xml',
