@@ -328,6 +328,15 @@ class TestUi(TestPointOfSaleHttpCommon, OnlinePaymentCommon):
             session.action_pos_session_close()
             self.assertEqual(session.state, 'closed')
 
+    def test_payment_method_sequence(self):
+        self.env['pos.payment.method'].search([]).write({'active': False})
+        self.pos_config._create_journal_and_payment_methods()
+        methods = self.env['pos.payment.method'].search([])
+        self.assertEqual(methods.mapped('name'), ['Cash', 'Card', 'Online Payment', 'Customer Account'])
+        self.assertEqual(methods.mapped('sequence'), [1, 2, 3, 4])
+        new_pm = self.env['pos.payment.method'].create({'name': 'Quick Pay'})
+        self.assertEqual(new_pm.sequence, 5)
+
     def test_selected_customer_after_adding_payment_sync(self):
         """ Test that the selected customer is kept after adding an online payment."""
         self.pos_config.with_user(self.pos_admin).open_ui()
