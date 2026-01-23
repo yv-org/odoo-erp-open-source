@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <template id="generated_purchase_document">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-set="lang" t-value="o.partner_id.lang"/>
+                <t t-call="account_edi_ubl_cii.invoice_document_with_watermark"/>
+            </t>
+        </t>
+    </template>
+
+    <template id="invoice_document_with_watermark" inherit_id="account.report_invoice_document" primary="True">
+        <xpath expr="//t[@t-call='web.external_layout']" position="attributes">
+            <attribute name="t-call">account_edi_ubl_cii.external_layout_with_context</attribute>
+        </xpath>
+    </template>
+
+    <template id="external_layout_with_context" inherit_id="web.external_layout" primary="True">
+        <xpath expr="//t[@t-if='company.external_report_layout_id']" position="replace">
+            <t t-set="chosen_layout" t-value="env.context.get('force_report_layout')"/>
+            <t t-if="chosen_layout" t-call="{{ chosen_layout }}">
+                <t t-out="0"/>
+            </t>
+        </xpath>
+    </template>
+</odoo>
