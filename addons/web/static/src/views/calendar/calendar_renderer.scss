@@ -571,6 +571,19 @@
                     width: 21rem;
                     margin: auto;
 
+                    // On mobile view, adapt the month width to be as close as possible to
+                    // the screen width while still keeping the same size for each day cells.
+                    @include media-breakpoint-down(md) {
+                        // Pivot widths (number of pixels divisible per 7 as calendar = 7 cells wide)
+                        // Between min width of 21 rem (336 px) and md screen width.
+                        $widths: 364, 392, 448, 504, 560, 616, 672;
+                        @each $w in $widths {
+                            @media (min-width: #{$w + 28}px) { // Keep some margins and space for scrollbar
+                                width: #{$w}px;
+                            }
+                        }
+                    }
+
                     > .fc-toolbar.fc-header-toolbar {
                         margin-bottom: 4px;
                         cursor: default;
