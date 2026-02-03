@@ -415,7 +415,7 @@ class TestAPI(SavepointCaseWithUserDemo):
             self.assertEqual(len(list(children._prefetch_ids)), main_size)
             # union of all children
             children |= children.parent_id.child_ids
-            main_size *= 8  # FIXME should not grow this much
+            main_size *= 2  # because PrefetchUnion has both prefetch and ids
             self.assertEqual(len(list(children._prefetch_ids)), main_size + 7)
             # now incrementally build
             result = partners.browse()
@@ -427,7 +427,7 @@ class TestAPI(SavepointCaseWithUserDemo):
             result = partners.country_id.browse()
             for partner in partners[:11]:
                 result += partner.child_ids[0].country_id
-            main_size = PREFETCH_MAX * 7 + 8 * 11
+            main_size = PREFETCH_MAX * 7 + 11
             self.assertEqual(len(list(result._prefetch_ids)), main_size)
 
         # when building subsets of large recordsets, prefetch in priority the
