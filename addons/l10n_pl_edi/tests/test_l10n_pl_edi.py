@@ -485,3 +485,50 @@ class TestL10nPlEdi(AccountTestInvoicingCommon):
         self.assertEqual(invoice.l10n_pl_edi_session_id, False)
         self.assertEqual(invoice.l10n_pl_edi_ref, False)
         self.assertEqual(invoice.l10n_pl_edi_attachment_id.name, False)
+
+    def test_l10n_pl_edi_download_bill_success(self):
+
+        def query_invoice_metadata(query_criteria, page_size=100, page_offset=0):
+            return {
+                "hasMore": False,
+                "invoices": [
+                    {
+                        'acquisitionDate': '2026-02-10T10:50:29.348439+00:00',
+                        'buyer': {'identifier': {'type': 'Nip', 'value': '5795955811'}, 'name': 'PL Company'},
+                        'currency': 'PLN',
+                        'formCode': {'schemaVersion': '1-0E', 'systemCode': 'FA (3)', 'value': 'FA'},
+                        'grossAmount': 3.92,
+                        'hasAttachment': False,
+                        'invoiceHash': 'DOFApZsfUkl3BLgW1nd7frNq4IVHvYoXHEudpyCFbpg=',
+                        'invoiceNumber': 'FV/2026/00001-demo-test-005',
+                        'invoiceType': 'Vat',
+                        'invoicingDate': '2026-02-10T10:50:29.189345+00:00',
+                        'invoicingMode': 'Online',
+                        'isSelfInvoicing': False,
+                        'issueDate': '2026-02-10',
+                        'ksefNumber': '7492091229-20260210-0700A043714A-5E',
+                        'netAmount': 3.19,
+                        'permanentStorageDate': '2026-02-10T10:50:30.40494+00:00',
+                        'seller': {'name': 'HADRON FOR BUSINESS SP Z O O', 'nip': '7492091229'},
+                        'vatAmount': 0.73,
+                    },
+                ],
+            }
+
+        def get_invoice_by_ksef_number(ksef_number):
+            path = f'l10n_pl_edi/tests/export_xmls/fa3_bill.xml'
+            with tools.file_open(path, mode='rb') as file:
+                return file.read()
+
+        with (
+            patch.object(KsefApiService, 'open_ksef_session'),
+            patch.object(KsefApiService, 'query_invoice_metadata', side_effect=query_invoice_metadata),
+            patch.object(KsefApiService, 'get_invoice_by_ksef_number', side_effect=get_invoice_by_ksef_number),
+        ):
+            self.env['account.move']._download_bills_from_ksef(self.company)
+
+        created_move = self.env['account.move'].search([('l10n_pl_edi_number', '=', '7492091229-20260210-0700A043714A-5E')])
+        self.assertTrue(created_move)
+        self.assertEqual(len(created_move), 1)
+        self.assertEqual(created_move.state, 'draft')
+        self.assertEqual(created_move.partner_id.vat, '7492091229')

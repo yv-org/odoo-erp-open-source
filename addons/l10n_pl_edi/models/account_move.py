@@ -1,14 +1,16 @@
 import logging
 import re
+from datetime import datetime, timedelta
 from xml.dom.minidom import parseString
 
 from stdnum.pl.nip import compact
 
-from odoo import api, fields, models
+from odoo import Command, api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import float_compare, float_is_zero, float_repr, OrderedSet
 
 from odoo.addons.l10n_pl_edi.tools.ksef_api_service import KsefApiService
+from odoo.addons.l10n_pl_edi.tools.fa3_xml import parse_fa3_bill_xml
 
 _logger = logging.getLogger(__name__)
 
@@ -436,3 +438,129 @@ class AccountMove(models.Model):
     def _get_fields_to_detach(self):
         # EXTENDS account
         return super()._get_fields_to_detach() + ['l10n_pl_edi_attachment_file', 'l10n_pl_edi_upo_file']
+
+    @api.model
+    def _create_ksef_bill(self, data):
+        partner = self.env['res.partner'].search([('vat', 'like', data['vendor_nip'])], limit=1)
+        if not partner:
+            partner = self.env['res.partner'].create(
+                {
+                    'name': data['vendor_name'],
+                    'vat': data['vendor_nip'],
+                }
+            )
+
+        currency = self.env['res.currency'].search([('name', '=', data['currency_code'])], limit=1)
+
+        move_vals = {
+            'move_type': 'in_invoice',
+            'partner_id': partner.id,
+            'invoice_date': data['invoice_date'],
+            'ref': data['invoice_number'],
+            'currency_id': currency.id,
+            'invoice_line_ids': [],
+        }
+
+        for line in data['lines']:
+            tax = self.env['account.tax'].search(
+                [
+                    ('type_tax_use', '=', 'purchase'),
+                    ('name', 'like', line['tax_name']),
+                    *self.env['account.tax']._check_company_domain(self.env.company),
+                ],
+                limit=1,
+            )
+
+            move_vals['invoice_line_ids'].append(
+                Command.create(
+                    {
+                        'name': line['name'],
+                        'quantity': line['quantity'],
+                        'price_unit': line['price_unit'],
+                        'tax_ids': [Command.set(tax.ids)] if tax else [],
+                    }
+                )
+            )
+
+        return self.create(move_vals)
+
+    @api.model
+    def _create_ksef_bill_from_xml(self, xml_content):
+        data = parse_fa3_bill_xml(xml_content)
+        return self._create_ksef_bill(data)
+
+    # TODO: Think of better names as l10n_pl_edi_* doesn't make sense
+    @api.model
+    def _cron_l10n_pl_edi_download_bills(self):
+        for company in self.env['res.company'].search([]).filtered(lambda c: c.l10n_pl_edi_access_token):
+            self.with_company(company)._download_bills_from_ksef()
+
+    @api.model
+    def _download_bills_from_ksef(self):
+
+        def re_run_cron(after=None):
+            delay = after + 5 * 60 if after else None
+            self.env.ref('l10n_pl_edi.cron_l10n_pl_edi_download_bills')._trigger(
+                at=datetime.now() + timedelta(seconds=delay)
+            )
+
+        service = KsefApiService(self.env.company)
+
+        last_processed_move = self.search([
+            ('l10n_pl_edi_number', '!=', False),
+            ('move_type', '=', 'in_invoice'),
+            *self._check_company_domain(self.env.company)
+        ], order='invoice_date DESC', limit=1)
+
+        if last_processed_move:
+            date_from = last_processed_move.invoice_date.isoformat()
+        else:
+            date_from = "2024-12-01T00:00:00+00:00"
+
+        query = {
+            'subjectType': 'Subject2',
+            'dateRange': {
+                'from': date_from,
+                'to': datetime.now().isoformat(),
+                'dateType': 'Invoicing',
+            },
+        }
+
+        """
+        Rate Limiting of get_invoice_by_ksef_number
+
+            req/s  |  req/m  |  req/h
+          -----------------------------
+              8    |    16   |    64
+        
+        Page size shouldn't be more than 64. 
+        """
+        page_offset = 0
+        page_size = 64
+
+        has_more = True
+
+        while has_more:
+
+            result = service.query_invoice_metadata(query, page_size, page_offset)
+
+            if result.get('retry_after'):
+                re_run_cron(int(result.get('retry_after')))
+                return
+
+            already_processed = set(self.env['account.move'].search([
+                ('l10n_pl_edi_number', 'in', [invoice['ksefNumber'] for invoice in result['invoices']])
+            ]).mapped('l10n_pl_edi_number'))
+
+            for invoice in result['invoices']:
+                ksef_number = invoice['ksefNumber']
+                if ksef_number not in already_processed:
+                    result = service.get_invoice_by_ksef_number(ksef_number)
+                    if result.get('retry_after'):
+                        re_run_cron(int(result.get('retry_after')))
+                        return
+                    bill = self._create_ksef_bill_from_xml(result['xml_content'])
+                    bill.l10n_pl_edi_number = ksef_number
+
+            has_more = result['hasMore']
+            page_offset += 1

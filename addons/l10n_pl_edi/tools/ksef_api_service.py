@@ -13,6 +13,9 @@ from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 from odoo.exceptions import UserError
 
+from odoo.addons.l10n_pl_edi.exceptions import KSeFRateLimitError
+
+
 _logger = logging.getLogger(__name__)
 TIMEOUT = 10
 
@@ -58,6 +61,9 @@ class KsefApiService:
                 self.refresh_access_token()
                 # Pass is_auth_retry=True to prevent looping
                 return self._make_request(method, endpoint, is_auth_retry=True, **kwargs)
+            elif response.status_code == 429:
+                retry_after = response.headers.get('Retry-After')
+                raise KSeFRateLimitError("Too Many Requests", retry_after=retry_after)
             else:
                 response.raise_for_status()
                 return response
@@ -337,3 +343,38 @@ class KsefApiService:
             return response.json()
         except requests.exceptions.RequestException as e:
             raise UserError(self.env._("Failed to redeem token: %s", e.response.text if e.response else e))
+
+    def query_invoice_metadata(self, query_criteria, page_size=100, page_offset=0):
+        """
+        Queries for invoice metadata.
+        :param query_criteria: Dictionary containing the query criteria
+        :param page_size: Number of results per page
+        :param page_offset: Offset for pagination
+        """
+        endpoint = f"{self.api_url}/invoices/query/metadata"
+        params = {'pageSize': page_size, 'pageOffset': page_offset}
+        try:
+            response = self._make_request('POST', endpoint, json=query_criteria, params=params)
+            return response.json()
+        except KSeFRateLimitError as e:
+            if e.retry_after:
+                return {'retry_after': e.retry_after}
+            raise
+        except requests.exceptions.RequestException as e:
+            raise UserError(self.env._("Failed to query invoices metadata: %s", e.response.text if e.response else e))
+
+    def get_invoice_by_ksef_number(self, ksef_number):
+        """
+        Downloads a specific invoice by KSeF number.
+        :param ksef_number: The unique KSeF reference number of the invoice
+        """
+        endpoint = f"{self.api_url}/invoices/ksef/{ksef_number}"
+        try:
+            response = self._make_request('GET', endpoint)
+            return response.content
+        except KSeFRateLimitError as e:
+            if e.retry_after:
+                return {'retry_after': e.retry_after}
+            raise
+        except requests.exceptions.RequestException as e:
+            raise UserError(self.env._("Failed to get invoice by KSeF: %s", e.response.text if e.response else e))
