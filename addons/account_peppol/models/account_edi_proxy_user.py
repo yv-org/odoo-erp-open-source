@@ -300,10 +300,7 @@ class AccountEdiProxyClientUser(models.Model):
                     # "Peppol request not ready" error:
                     # thrown when the IAP is still processing the message
                     continue
-                if content['error'].get('code') == 207:
-                    move._message_log(body=self.env._("Peppol error: The recipient does not accept this type of document."))
-                else:
-                    move._message_log(body=self.env._("Peppol error: %s", content['error'].get('data', {}).get('message') or content['error']['message']))
+                move._message_log(body=self.env._("Peppol error: %s", content['error'].get('data', {}).get('message') or content['error']['message']))
                 move.peppol_move_state = 'error'
                 processed_message_uuids.append(uuid)
                 continue

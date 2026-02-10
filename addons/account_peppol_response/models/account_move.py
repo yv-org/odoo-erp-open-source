@@ -5,7 +5,7 @@ class AccountMove(models.Model):
     _inherit = 'account.move'
 
     peppol_move_state = fields.Selection(selection_add=[
-        ('AB', 'Acknowledged'),
+        ('AB', 'Received'),
         ('AP', 'Approved'),
         ('RE', 'Rejected'),
     ])
@@ -35,6 +35,7 @@ class AccountMove(models.Model):
                 and not move.peppol_response_ids.filtered(
                     lambda r: r.peppol_state == 'not_serviced' or (r.peppol_state != 'error' and r.response_code in ('AP', 'RE'))
                 )
+                and move.partner_id.peppol_response_support
             )
 
     def _post(self, soft=True):
@@ -52,8 +53,7 @@ class AccountMove(models.Model):
     def action_peppol_send_approval_response(self):
         moves_to_respond_by_company = self.filtered('peppol_can_send_response').grouped('company_id')
         for company in moves_to_respond_by_company:
-            edi_user = company.account_edi_proxy_client_ids.filtered(lambda u: u.proxy_type == 'peppol')
-            edi_user._peppol_send_response(moves_to_respond_by_company[company], 'AP')
+            company.account_peppol_edi_user._peppol_send_response(moves_to_respond_by_company[company], 'AP')
 
     def action_peppol_open_rejection_wizard(self):
         peppol_moves = self.filtered('peppol_can_send_response')

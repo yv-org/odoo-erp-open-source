@@ -16,6 +16,7 @@ FAKE_OUTGOING_RESPONSE_UUID = {
 FAKE_INCOMING_RESPONSE_UUID = 'fakefake-fake-fake-fake-fakefakefake'
 RESPONSE_FILE_PATH = 'account_peppol_response/tests/assets'
 
+
 @freeze_time('2023-01-01')
 @tagged('-at_install', 'post_install')
 class TestPeppolMessageResponse(TestPeppolMessage):

@@ -10,7 +10,7 @@ class AccountEdiProxyClientUser(models.Model):
 
     def _nemhandel_send_response(self, reference_moves, status, note=False):
         self.ensure_one()
-        reference_moves = reference_moves.filtered('nemhandel_message_uuid')
+        reference_moves = reference_moves.filtered(lambda rm: rm.nemhandel_message_uuid and rm.partner_id.nemhandel_response_support)
         if not reference_moves:
             return
 
@@ -26,15 +26,20 @@ class AccountEdiProxyClientUser(models.Model):
                 },
             )
         except UserError as e:
-            log_message = Markup(self.env._("An error occurred with the Nemhandel proxy while responding to this invoice's expeditor.<br/>Response: %s - %s - %s", status, e.code, e.message))
+            log_message = Markup(self.env._(
+                "An error occurred with the Nemhandel proxy while responding to this invoice's expeditor.<br/>Response: %(status)s - %(error)s",
+                status=status,
+                error=str(e),
+            ))
             reference_moves._message_log_batch(
                 bodies={move.id: log_message for move in reference_moves},
             )
         else:
             if response.get('error'):
                 log_message = Markup(self.env._(
-                    "An error occurred with the Nemhandel server while responding to this invoice's expeditor.<br/>Status: %s - %s",
-                    status, response['error']['message'],
+                    "An error occurred with the Nemhandel server while responding to this invoice's expeditor.<br/>Status: %(status)s - %(error)s",
+                    status=status,
+                    error=response['error']['message'],
                 ))
                 reference_moves._message_log_batch(
                     bodies={move.id: log_message for move in reference_moves},
@@ -81,8 +86,8 @@ class AccountEdiProxyClientUser(models.Model):
                 decoded_document = self._decrypt_data(document_content, enc_key)
                 blr_status, note = self._nemhandel_extract_response_info(decoded_document)
                 response = self.env['nemhandel.response']
-                if blr_status in {'BusinessAccept', 'BusinessReject'}:
-                    if move := origin_moves.filtered(lambda m: m.nemhandel_message_uuid == content['origin_message_uuid']):
+                if move := origin_moves.filtered(lambda m: m.nemhandel_message_uuid == content['origin_message_uuid']):
+                    if blr_status in {'BusinessAccept', 'BusinessReject'}:
                         response = self.env['nemhandel.response'].create({
                             'nemhandel_message_uuid': uuid,
                             'response_code': blr_status,
@@ -104,6 +109,15 @@ class AccountEdiProxyClientUser(models.Model):
                                         note=note or '.',
                                     ),
                                 )
+                    if blr_status in {'TechnicalReject', 'ProfileReject'}:
+                        move._message_log(
+                            body=self.env._(
+                                "An issue arose with your Nemhandel document on the partner's side%(note)s"
+                                "%(br)sPlease contact the support if this issue persists.",
+                                note=note or '.',
+                                br=Markup('<br/>'),
+                            ),
+                        )
                 processed_messages[uuid] = response
             else:
                 other_messages[uuid] = content

@@ -1,18 +1,22 @@
+import logging
+from datetime import datetime, timedelta
 from lxml import etree
 from markupsafe import Markup
 
 from odoo import api, models
-from odoo.exceptions import ValidationError
-
 from odoo.addons.account_edi_proxy_client.models.account_edi_proxy_user import AccountEdiProxyError
+from odoo.exceptions import UserError, ValidationError
+
+_logger = logging.getLogger(__name__)
 
 
 class AccountEdiProxyClientUser(models.Model):
     _inherit = 'account_edi_proxy_client.user'
 
-    def _peppol_send_response(self, reference_moves, status, clarifications=[]):
+    def _peppol_send_response(self, reference_moves, status, clarifications=None):
         self.ensure_one()
-        reference_moves = reference_moves.filtered('peppol_message_uuid')
+        clarifications = clarifications or []
+        reference_moves = reference_moves.filtered(lambda rm: rm.peppol_message_uuid and rm.partner_id.peppol_response_support)
         if not reference_moves:
             return
 
@@ -35,37 +39,29 @@ class AccountEdiProxyClientUser(models.Model):
                     'clarifications': clarifications,
                 },
             )
-        except AccountEdiProxyError as e:
-            log_message = Markup(self.env._("An error occurred with the Peppol server while responding to this invoice's expeditor.<br/>Status: %s - %s - %s", status, e.code, e.message))
+        except UserError as e:
+            log_message = Markup(self.env._(
+                "An error occurred with the Peppol server while responding to this invoice's expeditor.<br/>Status: %(status)s - %(error)s",
+                status=status,
+                error=str(e)
+            ))
             reference_moves._message_log_batch(
                 bodies={move.id: log_message for move in reference_moves},
             )
         else:
-            # TODO prro handle what to do in case of error... Do we add the failed move on a cron ?
-            # Do we raise an error before accepting/canceling the moves to force the user to retry ?
-            # The answer found by OLMA was for the user to reset to draft then confirm or cancel again (no solution for the ack, though)
-            if response.get('error'):
-                log_message = Markup(self.env._(
-                    "An error occurred with the Peppol server while responding to this invoice's expeditor.<br/>Status: %s - %s",
-                    status, response['error']['message'],
-                ))
-                reference_moves._message_log_batch(
-                    bodies={move.id: log_message for move in reference_moves},
-                )
-            else:
-                self.env['account.peppol.response'].create([{
-                        'peppol_message_uuid': message['message_uuid'],
-                        'response_code': status,
-                        'peppol_state': 'processing',
-                        'move_id': move.id,
-                    }
-                    for message, move in zip(response.get('messages'), reference_moves)
-                ])
-                log_message = self.env._(
-                    "A Peppol response was sent to the Peppol Access Point declaring you %(status)s this document.",
-                    status=self.env._('acknowledged') if status == 'AB' else self.env._('accepted') if status == 'AP' else self.env._('rejected'),
-                )
-                reference_moves._message_log_batch(bodies={move.id: log_message for move in reference_moves})
+            self.env['account.peppol.response'].create([{
+                    'peppol_message_uuid': message['message_uuid'],
+                    'response_code': status,
+                    'peppol_state': 'processing',
+                    'move_id': move.id,
+                }
+                for message, move in zip(response.get('messages'), reference_moves)
+            ])
+            log_message = self.env._(
+                "A Peppol response was sent to the Peppol Access Point declaring you %(status)s this document.",
+                status=self.env._('received') if status == 'AB' else self.env._('accepted') if status == 'AP' else self.env._('rejected'),
+            )
+            reference_moves._message_log_batch(bodies={move.id: log_message for move in reference_moves})
 
     @api.model
     def _peppol_extract_response_info(self, document):
@@ -123,15 +119,16 @@ class AccountEdiProxyClientUser(models.Model):
                             if blr_status == 'RE':
                                 move._message_log(
                                     body=self.env._(
-                                        Markup("The Peppol receiver of this document has rejected it with the following information:<br/>%(rejection_message)s"),
-                                        rejection_message=rejection_message
+                                        "The Peppol receiver of this document has rejected it with the following information:%(br)s%(rejection_message)s",
+                                        br=Markup("<br/>"),
+                                        rejection_message=rejection_message,
                                     )
                                 )
                             else:
                                 move._message_log(
                                     body=self.env._(
                                         "The Peppol receiver of this document has %(status)s it.",
-                                        status=self.env._('acknowledged') if blr_status == 'AB' else self.env._('accepted'),
+                                        status=self.env._('received') if blr_status == 'AB' else self.env._('accepted'),
                                     ),
                                 )
                 processed_messages[uuid] = response
@@ -146,6 +143,7 @@ class AccountEdiProxyClientUser(models.Model):
         moves = self.env['account.move']
         for record in uuid_to_record.values():
             if record._name == 'account.move':
+                # records in uuid_to_record can also be account.peppol.response but we only send responses for invoices/credit notes
                 moves |= record
         self._peppol_send_response(moves, 'AB')
 
@@ -192,3 +190,31 @@ class AccountEdiProxyClientUser(models.Model):
             peppol_response.peppol_state = content['state']
             processed_message_uuids.append(uuid)
         return processed_message_uuids + super()._peppol_process_messages_status(other_messages, uuid_to_record)
+
+    def _cron_peppol_auto_register_services(self):
+        # TODO prro in master: merge this in account_peppol instead of _peppol_auto_register_services.
+        # The difference is to use _peppol_supported_document_types and not a module parameter to just send all services to IAP,
+        # which already does a filtering on existing document types
+        receivers = self.search([
+            ('proxy_type', '=', 'peppol'),
+            ('company_id.account_peppol_proxy_state', '=', 'receiver')
+        ])
+        supported_identifiers = list(self.env['res.company']._peppol_supported_document_types())
+        failed = False
+        for receiver in receivers:
+            try:
+                receiver._call_peppol_proxy(
+                    '/api/peppol/2/add_services',
+                    params={'document_identifiers': supported_identifiers},
+                )
+            # Broad exception case, so as not to block execution of the rest of the _post_init hook.
+            except (AccountEdiProxyError, UserError) as exception:
+                _logger.error(
+                    'Auto registration of peppol services for module: account_peppol_response failed on the user: %s, with exception: %s',
+                    receiver.edi_identification, exception,
+                )
+                failed = True
+        if failed:
+            registering_cron = self.env.ref('account_peppol_response.ir_cron_peppol_auto_register_services', raise_if_not_found=False)
+            if registering_cron:
+                registering_cron._trigger(at=datetime.now() + timedelta(hours=4))

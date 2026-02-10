@@ -9,16 +9,11 @@ When receiving a document, you will be able to send a rejection or approval of t
     """,
     'category': 'Accounting/Accounting',
     'version': '1.0',
-    'countries': [
-        # !!! KEEP ALIGNED WITH ACCOUNT/MODELS/COMPANY.PEPPOL_DEFAULT_COUNTRIES
-        'at', 'be', 'ch', 'cy', 'cz', 'de', 'dk', 'ee', 'es', 'fi',
-        'fr', 'gr', 'ie', 'is', 'it', 'lt', 'lu', 'lv', 'mt', 'nl',
-        'no', 'pl', 'pt', 'ro', 'se', 'si',
-    ],
     'depends': [
         'account_peppol',
     ],
     'data': [
+        'data/cron.xml',
         'data/peppol_clarification_data.xml',
         'security/ir.model.access.csv',
         'views/account_move_views.xml',

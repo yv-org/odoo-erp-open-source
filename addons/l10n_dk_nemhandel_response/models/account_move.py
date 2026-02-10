@@ -29,6 +29,7 @@ class AccountMove(models.Model):
                 and not move.nemhandel_response_ids.filtered(
                     lambda r: r.nemhandel_state == 'not_serviced' or r.nemhandel_state != 'error'
                 )
+                and move.partner_id.nemhandel_response_support
             )
 
     def _post(self, soft=True):
@@ -46,8 +47,7 @@ class AccountMove(models.Model):
     def action_nemhandel_send_approval_response(self):
         moves_to_respond_by_company = self.filtered('nemhandel_can_send_response').grouped('company_id')
         for company in moves_to_respond_by_company:
-            edi_user = company.account_edi_proxy_client_ids.filtered(lambda u: u.proxy_type == 'nemhandel')
-            edi_user._nemhandel_send_response(moves_to_respond_by_company[company], 'BusinessAccept')
+            company.nemhandel_edi_user._nemhandel_send_response(moves_to_respond_by_company[company], 'BusinessAccept')
 
     def action_nemhandel_open_rejection_wizard(self):
         nemhandel_moves = self.filtered('nemhandel_can_send_response')

@@ -296,10 +296,7 @@ class AccountEdiProxyClientUser(models.Model):
                 # thrown when the IAP is still processing the message
                 if content['error'].get('code') == 702:
                     continue
-                if content['error'].get('code') == 207:
-                    move._message_log(body=self.env._("Nemhandel error: The recipient does not accept this type of document."))
-                else:
-                    move._message_log(body=_("Nemhandel error: %s", content['error'].get('data', {}).get('message') or content['error']['message']))
+                move._message_log(body=_("Nemhandel error: %s", content['error'].get('data', {}).get('message') or content['error']['message']))
                 move.nemhandel_move_state = 'error'
                 processed_message_uuids.append(uuid)
                 continue
