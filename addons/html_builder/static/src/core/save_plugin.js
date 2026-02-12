@@ -12,14 +12,14 @@ import { uniqueId } from "@web/core/utils/functions";
  */
 
 /**
- * @typedef {(() => void)[]} after_save_listeners
- * @typedef {((el?: HTMLElement) => Promise<void>)[]} before_save_handlers
+ * @typedef {(() => void)[]} on_after_save_handlers
+ * @typedef {((el?: HTMLElement) => Promise<void>)[]} on_before_save_handlers
  * Called at the very beginning of the save process.
  *
- * @typedef {((el: HTMLElement) => Promise<void>)[]} save_element_handlers
+ * @typedef {((el: HTMLElement) => Promise<void>)[]} on_save_element_handlers
  * Called when saving an element (in parallel to saving the view).
  *
- * @typedef {(() => Promise<boolean>)[]} save_handlers
+ * @typedef {(() => Promise<boolean>)[]} on_save_handlers
  * Called at the very end of the save process.
  *
  * @typedef {((cleanedEls: HTMLElement[]) => Promise<boolean>)[]} save_elements_overrides
@@ -34,10 +34,10 @@ export class SavePlugin extends Plugin {
 
     /** @type {import("plugins").BuilderResources} */
     resources = {
-        handle_new_records_listeners: this.handleMutations.bind(this),
-        start_edition_listeners: this.startObserving.bind(this),
+        on_handle_new_records_handlers: this.handleMutations.bind(this),
+        on_start_edition_handlers: this.startObserving.bind(this),
         // Resource definitions:
-        clean_for_save_listeners: [
+        on_clean_for_save_handlers: [
             // ({root}) => {
             //     clean DOM before save (leaving edit mode)
             //     root is the clone of a node that was o_dirty
@@ -56,12 +56,12 @@ export class SavePlugin extends Plugin {
     async save({ shouldSkipAfterSaveHandlers = async () => true } = {}) {
         let skipAfterSaveHandlers;
         try {
-            await Promise.all(this.trigger("before_save_handlers"));
+            await Promise.all(this.trigger("on_before_save_handlers"));
             await this._save();
             skipAfterSaveHandlers = await shouldSkipAfterSaveHandlers();
         } finally {
             if (!skipAfterSaveHandlers) {
-                this.trigger("after_save_listeners");
+                this.trigger("on_after_save_handlers");
             }
         }
     }
@@ -90,7 +90,7 @@ export class SavePlugin extends Plugin {
             const cleanedEls = dirtyEls.map((dirtyEl) => {
                 dirtyEl.classList.remove("o_dirty");
                 const cleanedEl = dirtyEl.cloneNode(true);
-                this.trigger("clean_for_save_listeners", { root: cleanedEl });
+                this.trigger("on_clean_for_save_handlers", { root: cleanedEl });
                 return cleanedEl;
             });
             for (const saveElementsOverride of this.getResource("save_elements_overrides")) {
@@ -100,12 +100,12 @@ export class SavePlugin extends Plugin {
             }
             for (const cleanedEl of cleanedEls) {
                 await Promise.all(
-                    this.trigger("save_element_handlers", cleanedEl).filter(isPromise)
+                    this.trigger("on_save_element_handlers", cleanedEl).filter(isPromise)
                 );
             }
         });
         // used to track dirty out of the editable scope, like header, footer or wrapwrap
-        const willSaves = this.trigger("save_handlers");
+        const willSaves = this.trigger("on_save_handlers");
         await Promise.all(saveProms.concat(willSaves));
         this.dependencies.history.reset();
     }

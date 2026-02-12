@@ -22,11 +22,11 @@ export class SelectionPlaceholderPlugin extends Plugin {
     static id = "selectionPlaceholder";
     static dependencies = ["baseContainer", "history", "selection"];
     resources = {
-        external_history_step_listeners: this.updatePlaceholders.bind(this),
-        normalize_listeners: withSequence(100, this.updatePlaceholders.bind(this)),
-        step_added_listeners: this.updatePlaceholders.bind(this),
-        selectionchange_listeners: (selectionData) => this.onSelectionChange(selectionData),
-        clean_for_save_listeners: withSequence(0, ({ root }) => {
+        on_external_history_step_handlers: this.updatePlaceholders.bind(this),
+        on_normalize_handlers: withSequence(100, this.updatePlaceholders.bind(this)),
+        on_step_added_handlers: this.updatePlaceholders.bind(this),
+        on_selectionchange_handlers: (selectionData) => this.onSelectionChange(selectionData),
+        on_clean_for_save_handlers: withSequence(0, ({ root }) => {
             for (const placeholder of root.querySelectorAll(PLACEHOLDER_SELECTOR)) {
                 placeholder.remove();
             }

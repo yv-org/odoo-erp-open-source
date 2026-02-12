@@ -26,8 +26,8 @@ export class CustomizeMailingPlugin extends Plugin {
         builder_actions: {
             CustomizeMailingVariable,
         },
-        clean_for_save_listeners: ({ root }) => this.cleanForSave(root),
-        snippet_preview_dialog_stylesheets_listeners: ({ iframe }) => {
+        on_clean_for_save_handlers: ({ root }) => this.cleanForSave(root),
+        on_snippet_preview_dialog_stylesheets_handlers: ({ iframe }) => {
             const styleSheet = this.extractStylesheetForPreview(iframe.contentDocument);
             iframe.contentDocument.adoptedStyleSheets.push(styleSheet);
         },

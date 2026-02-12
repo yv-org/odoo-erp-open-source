@@ -58,8 +58,8 @@ import { shouldEditableMediaBeEditable } from "@html_builder/utils/utils_css";
  */
 
 /**
- * @typedef {((containers: BuilderOptionContainer[]) => void)[]} change_current_options_containers_listeners
- * @typedef {((newTargetEl: HTMLElement) => void)[]} on_restore_containers_listeners
+ * @typedef {((containers: BuilderOptionContainer[]) => void)[]} on_change_current_options_containers_handlers
+ * @typedef {((newTargetEl: HTMLElement) => void)[]} on_restore_containers_handlers
  *
  * @typedef {((el: HTMLElement) => [] | BuilderButtonDescriptor[])[]} get_options_container_top_buttons
  *
@@ -138,12 +138,12 @@ export class BuilderOptionsPlugin extends Plugin {
     ];
     /** @type {import("plugins").BuilderResources} */
     resources = {
-        before_add_step_listeners: this.onWillAddStep.bind(this),
-        step_added_listeners: this.onStepAdded.bind(this),
-        post_undo_listeners: (revertedStep) => this.restoreContainers(revertedStep, "undo"),
-        post_redo_listeners: (revertedStep) => this.restoreContainers(revertedStep, "redo"),
-        clean_for_save_listeners: this.cleanForSave.bind(this),
-        start_edition_listeners: () => {
+        on_before_add_step_handlers: this.onWillAddStep.bind(this),
+        on_step_added_handlers: this.onStepAdded.bind(this),
+        on_post_undo_handlers: (revertedStep) => this.restoreContainers(revertedStep, "undo"),
+        on_post_redo_handlers: (revertedStep) => this.restoreContainers(revertedStep, "redo"),
+        on_clean_for_save_handlers: this.cleanForSave.bind(this),
+        on_start_edition_handlers: () => {
             if (this.config.initialTarget) {
                 const el = this.editable.querySelector(this.config.initialTarget);
                 this.updateContainers(el);
@@ -300,7 +300,7 @@ export class BuilderOptionsPlugin extends Plugin {
         }
 
         this.lastContainers = newContainers;
-        this.trigger("change_current_options_containers_listeners", this.lastContainers);
+        this.trigger("on_change_current_options_containers_handlers", this.lastContainers);
     }
 
     getTarget() {
@@ -310,7 +310,7 @@ export class BuilderOptionsPlugin extends Plugin {
     deactivateContainers() {
         this.target = null;
         this.lastContainers = [];
-        this.trigger("change_current_options_containers_listeners", this.lastContainers);
+        this.trigger("on_change_current_options_containers_handlers", this.lastContainers);
     }
 
     computeContainers(target) {
@@ -486,7 +486,7 @@ export class BuilderOptionsPlugin extends Plugin {
                 targetEl = nextTarget;
             }
             if (targetEl) {
-                this.trigger("on_restore_containers_listeners", targetEl);
+                this.trigger("on_restore_containers_handlers", targetEl);
                 this.updateContainers(targetEl, { forceUpdate: true });
                 // Scroll to the target if not visible.
                 if (!isElementInViewport(targetEl)) {

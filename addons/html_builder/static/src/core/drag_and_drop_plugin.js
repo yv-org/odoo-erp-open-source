@@ -45,7 +45,7 @@ import { selectElements } from "@html_editor/utils/dom_traversal";
  * @typedef {((arg: {
  *      draggedEl: HTMLElement,
  *      dragState: DragState,
- * }) => void)[]} on_element_dragged_listeners
+ * }) => void)[]} on_element_dragged_handlers
  * @typedef {((arg: {
  *      droppedEl: HTMLElement,
  *      dragState: DragState,
@@ -54,25 +54,25 @@ import { selectElements } from "@html_editor/utils/dom_traversal";
  *      droppedEl: HTMLElement,
  *      dropzoneEl: HTMLElement,
  *      dragState: DragState,
- * }) => void)[]} on_element_dropped_near_listeners
+ * }) => void)[]} on_element_dropped_near_handlers
  * @typedef {((arg: {
  *      droppedEl: HTMLElement,
  *      dragState: DragState,
- * }) => void)[]} on_element_dropped_over_listeners
+ * }) => void)[]} on_element_dropped_over_handlers
  * @typedef {((arg: {
  *      draggedEl: HTMLElement,
  *      dragState: DragState,
  *      x: number,
  *      y: number,
- * }) => void)[]} on_element_move_listeners
+ * }) => void)[]} on_element_move_handlers
  * @typedef {((arg: {
  *      draggedEl: HTMLElement,
  *      dragState: DragState,
- * }) => void)[]} on_element_out_dropzone_listeners
+ * }) => void)[]} on_element_out_dropzone_handlers
  * @typedef {((arg: {
  *      draggedEl: HTMLElement,
  *      dragState: DragState,
- * }) => void)[]} on_element_over_dropzone_listeners
+ * }) => void)[]} on_element_over_dropzone_handlers
  * @typedef {(() => (() => void))[]} on_prepare_drag_handlers
  *
  * @typedef {((el: HTMLElement) => boolean)[]} is_draggable_predicates
@@ -88,7 +88,7 @@ export class DragAndDropPlugin extends Plugin {
             getButtons: this.getActiveOverlayButtons.bind(this),
         }),
         system_classes: ["o_draggable"],
-        clean_for_save_listeners: this.cleanForSave.bind(this),
+        on_clean_for_save_handlers: this.cleanForSave.bind(this),
     };
 
     setup() {
@@ -258,7 +258,7 @@ export class DragAndDropPlugin extends Plugin {
                     "on_prepare_drag_handlers"
                 ).reverse();
 
-                this.trigger("on_element_dragged_listeners", {
+                this.trigger("on_element_dragged_handlers", {
                     draggedEl: this.overlayTarget,
                     dragState: this.dragState,
                 });
@@ -341,7 +341,7 @@ export class DragAndDropPlugin extends Plugin {
                 dropzoneEl.after(this.overlayTarget);
                 this.dragState.currentDropzoneEl = dropzoneEl;
 
-                this.trigger("on_element_over_dropzone_listeners", {
+                this.trigger("on_element_over_dropzone_handlers", {
                     draggedEl: this.overlayTarget,
                     dragState: this.dragState,
                 });
@@ -351,7 +351,7 @@ export class DragAndDropPlugin extends Plugin {
                     return;
                 }
 
-                this.trigger("on_element_move_listeners", {
+                this.trigger("on_element_move_handlers", {
                     draggedEl: this.overlayTarget,
                     dragState: this.dragState,
                     x,
@@ -364,7 +364,7 @@ export class DragAndDropPlugin extends Plugin {
                     return;
                 }
 
-                this.trigger("on_element_out_dropzone_listeners", {
+                this.trigger("on_element_out_dropzone_handlers", {
                     draggedEl: this.overlayTarget,
                     dragState: this.dragState,
                 });
@@ -390,13 +390,13 @@ export class DragAndDropPlugin extends Plugin {
                 }
 
                 if (isDroppedOver) {
-                    this.trigger("on_element_dropped_over_listeners", {
+                    this.trigger("on_element_dropped_over_handlers", {
                         droppedEl: this.overlayTarget,
                         dragState: this.dragState,
                     });
                 } else {
                     currentDropzoneEl.after(this.overlayTarget);
-                    this.trigger("on_element_dropped_near_listeners", {
+                    this.trigger("on_element_dropped_near_handlers", {
                         droppedEl: this.overlayTarget,
                         dropzoneEl: currentDropzoneEl,
                         dragState: this.dragState,

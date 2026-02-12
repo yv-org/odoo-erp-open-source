@@ -55,14 +55,14 @@ export class BackgroundShapeOptionPlugin extends Plugin {
         // when toggling desktop/mobile view. As we do not want to have a
         // background color shape recomputation of unwanted snippets, the
         // recomputation is done at the different handlers.
-        on_element_dropped_over_listeners: ({ droppedEl, dragState }) =>
+        on_element_dropped_over_handlers: ({ droppedEl, dragState }) =>
             this.handleElementMoved({ movedEl: droppedEl, dragState }),
-        on_element_dropped_near_listeners: ({ droppedEl, dragState }) =>
+        on_element_dropped_near_handlers: ({ droppedEl, dragState }) =>
             this.handleElementMoved({ movedEl: droppedEl, dragState }),
         on_bg_color_updated_handlers: this.handleBgColorUpdated.bind(this),
         on_element_arrow_moved_handlers: this.handleElementMoved.bind(this),
         on_shape_flipped_handlers: this.handleShapeFlipped.bind(this),
-        on_removed_listeners: ({ removedEl, originPreviousEl, originNextEl }) =>
+        on_removed_handlers: ({ removedEl, originPreviousEl, originNextEl }) =>
             this.handleElementMoved({
                 movedEl: removedEl,
                 dragState: { originPreviousEl, originNextEl },

@@ -56,14 +56,14 @@ import { isMobileOS } from "@web/core/browser/feature_detection";
  */
 
 /**
- * @typedef {((arg: {root: EditorContext["editable"]}) => void)[]} clean_for_save_listeners
- * @typedef {(() => void)[]} start_edition_listeners
+ * @typedef {((arg: {root: EditorContext["editable"]}) => void)[]} on_clean_for_save_handlers
+ * @typedef {(() => void)[]} on_start_edition_handlers
  */
 
 /**
  * Clean up DOM before taking into account for next history step remaining in
  * edit mode
- * @typedef {((root: EditorContext["editable"] | HTMLElement, stepState: "original"|"undo"|"redo"|"restore") => void)[]} normalize_listeners
+ * @typedef {((root: EditorContext["editable"] | HTMLElement, stepState: "original"|"undo"|"redo"|"restore") => void)[]} on_normalize_handlers
  */
 
 /**
@@ -206,8 +206,8 @@ export class Editor {
         for (const plugin of this.plugins) {
             plugin.setup();
         }
-        this.trigger("normalize_listeners", this.editable);
-        this.trigger("start_edition_listeners");
+        this.trigger("on_normalize_handlers", this.editable);
+        this.trigger("on_start_edition_handlers");
     }
 
     getDependencies(dependencies) {
@@ -296,9 +296,8 @@ export class Editor {
      *
      * Examples:
      * ```js
-     * const values = this.trigger("my_event_handlers", arg1, arg2);
-     * const asyncValues = this.trigger("my_async_event_handlers", arg1, arg2);
-     * await Promise.all(asyncValues.filter(isPromise));
+     * const values = this.trigger("on_my_event_handlers", arg1, arg2);
+     * await Promise.all(this.trigger("on_my_async_event_handlers", arg1, arg2));
      * ```
      *
      * @template {GlobalResourcesId} R
@@ -320,13 +319,13 @@ export class Editor {
      *
      * Example:
      * ```js
-     * await this.trigger("my_async_event_handlers", arg1, arg2);
+     * await this.triggerAsync("on_my_sequential_async_event_handlers", arg1, arg2);
      * ```
      *
      * @template {GlobalResourcesId} R
      * @param {R} resourceId
      * @param {Parameters<GlobalResources[R][0]>} args The arguments to pass to the handlers.
-     * @returns {Array<any>}
+     * @returns {Promise<void>}
      */
     async triggerAsync(resourceId, ...args) {
         for (const handler of this.getResource(resourceId)) {
@@ -425,7 +424,7 @@ export class Editor {
 
     getElContent() {
         const el = this.editable.cloneNode(true);
-        this.trigger("clean_for_save_listeners", { root: el });
+        this.trigger("on_clean_for_save_handlers", { root: el });
         return el;
     }
 

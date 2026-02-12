@@ -15,7 +15,7 @@ import { isPromise } from "@html_editor/utils/functions";
  * @typedef {((arg: { cloneEl: HTMLElement, originalEl: HTMLElement }) => Promise<void>)[]} on_cloned_handlers
  * Called after an element was cloned and inserted in the DOM.
  *
- * @typedef {((arg: { originalEl: HTMLElement }) => void)[]} on_will_clone_listeners
+ * @typedef {((arg: { originalEl: HTMLElement }) => void)[]} on_will_clone_handlers
  * Called on the original element before clone.
  */
 
@@ -83,7 +83,7 @@ export class ClonePlugin extends Plugin {
         el,
         { position = "afterend", scrollToClone = false, activateClone = true } = {}
     ) {
-        this.trigger("on_will_clone_listeners", { originalEl: el });
+        this.trigger("on_will_clone_handlers", { originalEl: el });
         const cloneEl = el.cloneNode(true);
         this.dependencies.dom.removeSystemProperties(cloneEl); // TODO check that
         el.insertAdjacentElement(position, cloneEl);

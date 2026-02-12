@@ -21,7 +21,7 @@ class FacebookOptionPlugin extends Plugin {
             DataAttributeListAction,
             CheckFacebookLinkAction,
         },
-        normalize_listeners: this.normalize.bind(this),
+        on_normalize_handlers: this.normalize.bind(this),
         content_not_editable_selectors: ".o_facebook_page",
     };
 
@@ -69,7 +69,7 @@ class FacebookOptionPlugin extends Plugin {
 
             if (hasChanged) {
                 const commonAncestor = getCommonAncestor(nodes, this.editable);
-                this.trigger("content_manually_updated_listeners", commonAncestor);
+                this.trigger("on_content_manually_updated_handlers", commonAncestor);
                 this.config.onChange({ isPreviewing: false });
             }
         }

@@ -17,9 +17,9 @@ export class PopupVisibilityPlugin extends Plugin {
     resources = {
         target_show: this.onTargetShow.bind(this),
         target_hide: this.onTargetHide.bind(this),
-        clean_for_save_listeners: this.cleanForSave.bind(this),
-        on_restore_containers_listeners: this.hidePopupsWithoutTarget.bind(this),
-        on_reveal_target_listeners: this.hidePopupsWithoutTarget.bind(this),
+        on_clean_for_save_handlers: this.cleanForSave.bind(this),
+        on_restore_containers_handlers: this.hidePopupsWithoutTarget.bind(this),
+        on_reveal_target_handlers: this.hidePopupsWithoutTarget.bind(this),
     };
 
     setup() {

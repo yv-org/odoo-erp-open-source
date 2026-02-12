@@ -38,15 +38,15 @@ export class QWebPlugin extends Plugin {
     /** @type {import("plugins").EditorResources} */
     resources = {
         /** Handlers */
-        selectionchange_listeners: withSequence(8, this.onSelectionChange.bind(this)),
-        clean_for_save_listeners: ({ root }) => {
+        on_selectionchange_handlers: withSequence(8, this.onSelectionChange.bind(this)),
+        on_clean_for_save_handlers: ({ root }) => {
             this.clearDataAttributes(root);
             for (const element of root.querySelectorAll(PROTECTED_QWEB_SELECTOR)) {
                 element.removeAttribute("contenteditable");
                 delete element.dataset.oeProtected;
             }
         },
-        normalize_listeners: withSequence(0, this.normalize.bind(this)),
+        on_normalize_handlers: withSequence(0, this.normalize.bind(this)),
 
         system_attributes: QWEB_DATA_ATTRIBUTES,
         removable_node_predicates: (node) => {

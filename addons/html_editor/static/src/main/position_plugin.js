@@ -4,7 +4,7 @@ import { debounce, throttleForAnimation } from "@web/core/utils/timing";
 import { couldBeScrollableX, couldBeScrollableY } from "@web/core/utils/scrolling";
 
 /**
- * @typedef {(() => void)[]} layout_geometry_change_listeners
+ * @typedef {(() => void)[]} on_layout_geometry_change_handlers
  */
 /**
  * This plugin broadcasts layout/geometry changes to other plugins when
@@ -14,11 +14,11 @@ export class PositionPlugin extends Plugin {
     static id = "position";
     /** @type {import("plugins").EditorResources} */
     resources = {
-        // todo: it is strange that the position plugin is aware of external_history_step_listeners and history_reset_from_steps_listeners.
-        external_history_step_listeners: this.layoutGeometryChange.bind(this),
-        history_reset_from_steps_listeners: this.layoutGeometryChange.bind(this),
-        step_added_listeners: this.layoutGeometryChange.bind(this),
-        before_filter_mutation_record_listeners:
+        // todo: it is strange that the position plugin is aware of on_external_history_step_handlers and on_history_reset_from_steps_handlers.
+        on_external_history_step_handlers: this.layoutGeometryChange.bind(this),
+        on_history_reset_from_steps_handlers: this.layoutGeometryChange.bind(this),
+        on_step_added_handlers: this.layoutGeometryChange.bind(this),
+        on_before_filter_mutation_record_handlers:
             this.handlePotentialLayoutGeometryChange.bind(this),
     };
 
@@ -62,6 +62,6 @@ export class PositionPlugin extends Plugin {
         super.destroy();
     }
     layoutGeometryChange() {
-        this.trigger("layout_geometry_change_listeners");
+        this.trigger("on_layout_geometry_change_handlers");
     }
 }

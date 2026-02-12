@@ -106,14 +106,14 @@ test("Element is not editable if any plugin marks it non-editable", async () => 
     await expect(selectionPlugin.isNodeEditable(img)).toBe(false);
 });
 
-test("clean_for_save_listeners is done last", async () => {
+test("on_clean_for_save_handlers is done last", async () => {
     // This test uses custom elements tag `c-div` to make sure they won't fall into
     // a case where they won't be merged anyway.
     // Without the proper fix, this test fails with sibling elements `c-div` merged together
     class TestPlugin extends Plugin {
         static id = "test";
         resources = {
-            clean_for_save_listeners: ({ root }) => {
+            on_clean_for_save_handlers: ({ root }) => {
                 for (const el of root.querySelectorAll("c-div")) {
                     el.removeAttribute("class");
                 }

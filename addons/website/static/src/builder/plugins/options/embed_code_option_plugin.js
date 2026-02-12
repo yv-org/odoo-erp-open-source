@@ -23,7 +23,7 @@ class EmbedCodeOptionPlugin extends Plugin {
         builder_actions: {
             EditCodeAction,
         },
-        clean_for_save_listeners: this.cleanForSave.bind(this),
+        on_clean_for_save_handlers: this.cleanForSave.bind(this),
     };
 
     cleanForSave({ root }) {

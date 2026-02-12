@@ -50,7 +50,7 @@ describe("qweb picker", () => {
 
     test("plugin's dom markers are not savable", async () => {
         const resources = {
-            handle_new_records_listeners: () => {
+            on_handle_new_records_handlers: () => {
                 expect.step("handleNewRecords");
             },
         };

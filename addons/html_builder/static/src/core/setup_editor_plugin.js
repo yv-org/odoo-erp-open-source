@@ -10,7 +10,7 @@ import { _t } from "@web/core/l10n/translation";
 
 /**
  * @typedef {(() => void | true)[]} after_setup_editor_overrides
- * @typedef {(() => void)[]} before_setup_editor_listeners
+ * @typedef {(() => void)[]} on_before_setup_editor_handlers
  *
  * @typedef {CSSSelector[]} savable_selectors
  */
@@ -20,7 +20,7 @@ export class SetupEditorPlugin extends Plugin {
     static shared = ["getSavableAreas"];
     /** @type {import("plugins").BuilderResources} */
     resources = {
-        clean_for_save_listeners: this.cleanForSave.bind(this),
+        on_clean_for_save_handlers: this.cleanForSave.bind(this),
         closest_savable_providers: withSequence(10, (el) => el.closest(".o_savable")),
         savable_selectors: "[data-oe-model]",
         removable_node_predicates: (node) => {
@@ -40,7 +40,7 @@ export class SetupEditorPlugin extends Plugin {
             "#wrap .o_homepage_editor_welcome_message"
         );
         welcomeMessageEl?.remove();
-        this.trigger("before_setup_editor_listeners");
+        this.trigger("on_before_setup_editor_handlers");
         const savableSelectors = this.getResource("savable_selectors").join(", ");
         const savableEls = [...this.editable.querySelectorAll(savableSelectors)]
             .filter((el) => !el.closest(".o_not_editable"))

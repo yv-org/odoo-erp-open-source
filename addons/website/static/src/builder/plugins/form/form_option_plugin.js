@@ -191,7 +191,7 @@ export class FormOptionPlugin extends Plugin {
             ".s_website_form_recaptcha",
             ".row > div:not(.s_website_form_field, .s_website_form_submit, .s_website_form_field *, .s_website_form_submit *)",
         ].map((selector) => `.s_website_form form ${selector}`),
-        clean_for_save_listeners: ({ root: rootEl }) => {
+        on_clean_for_save_handlers: ({ root: rootEl }) => {
             this.removeSuccessMessagePreviews(rootEl);
         },
         dropzone_selector: [

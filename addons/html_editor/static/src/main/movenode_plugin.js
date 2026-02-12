@@ -12,8 +12,8 @@ import { getDeepestPosition, isContentEditable } from "@html_editor/utils/dom_in
 /**
  * @typedef {CSSSelector[]} move_node_blacklist_selectors
  * @typedef {CSSSelector[]} move_node_whitelist_selectors
- * @typedef {((movableElement: HTMLElement) => void)[]} set_movable_element_listeners
- * @typedef {(() => void)[]} unset_movable_element_listeners
+ * @typedef {((movableElement: HTMLElement) => void)[]} on_set_movable_element_handlers
+ * @typedef {(() => void)[]} on_unset_movable_element_handlers
  */
 
 const WIDGET_CONTAINER_WIDTH = 25;
@@ -26,7 +26,7 @@ export class MoveNodePlugin extends Plugin {
     static dependencies = ["baseContainer", "selection", "history", "position", "localOverlay"];
     /** @type {import("plugins").EditorResources} */
     resources = {
-        layout_geometry_change_listeners: () => {
+        on_layout_geometry_change_handlers: () => {
             if (this.currentMovableElement) {
                 this.setMovableElement(this.currentMovableElement);
             }
@@ -247,7 +247,7 @@ export class MoveNodePlugin extends Plugin {
     setMovableElement(movableElement) {
         this.removeMoveWidget();
         this.currentMovableElement = movableElement;
-        this.trigger("set_movable_element_listeners", movableElement);
+        this.trigger("on_set_movable_element_handlers", movableElement);
 
         const containerRect = this.widgetContainer.getBoundingClientRect();
         const anchorBlockRect = this.currentMovableElement.getBoundingClientRect();
@@ -332,7 +332,7 @@ export class MoveNodePlugin extends Plugin {
         }
     }
     removeMoveWidget() {
-        this.trigger("unset_movable_element_listeners");
+        this.trigger("on_unset_movable_element_handlers");
         this.moveWidget?.remove();
         this.moveWidget = undefined;
         this.currentMovableElement = undefined;

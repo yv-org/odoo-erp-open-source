@@ -58,9 +58,9 @@ export class FontFamilyPlugin extends Plugin {
             }),
         ],
         /** Handlers */
-        selectionchange_listeners: this.updateCurrentFontFamily.bind(this),
-        post_undo_listeners: this.updateCurrentFontFamily.bind(this),
-        post_redo_listeners: this.updateCurrentFontFamily.bind(this),
+        on_selectionchange_handlers: this.updateCurrentFontFamily.bind(this),
+        on_post_undo_handlers: this.updateCurrentFontFamily.bind(this),
+        on_post_redo_handlers: this.updateCurrentFontFamily.bind(this),
     };
 
     updateCurrentFontFamily(ev) {

@@ -35,9 +35,9 @@ export class VisibilityPlugin extends Plugin {
         on_mobile_preview_clicked: withSequence(10, this.onMobilePreviewClicked.bind(this)),
         system_attributes: ["data-invisible"],
         system_classes: ["o_snippet_override_invisible"],
-        clean_for_save_listeners: this.cleanForSaveVisibility.bind(this),
+        on_clean_for_save_handlers: this.cleanForSaveVisibility.bind(this),
         on_snippet_dropped_handlers: this.onSnippetDropped.bind(this),
-        on_restore_containers_listeners: (newTargetEl) => this.makeTargetVisible(newTargetEl),
+        on_restore_containers_handlers: (newTargetEl) => this.makeTargetVisible(newTargetEl),
     };
 
     setup() {

@@ -291,19 +291,19 @@ export class FontPlugin extends Plugin {
         ],
 
         /** Handlers */
-        selectionchange_listeners: [
+        on_selectionchange_handlers: [
             this.updateFontSelectorParams.bind(this),
             this.updateFontSizeSelectorParams.bind(this),
         ],
-        post_undo_listeners: [
+        on_post_undo_handlers: [
             this.updateFontSelectorParams.bind(this),
             this.updateFontSizeSelectorParams.bind(this),
         ],
-        post_redo_listeners: [
+        on_post_redo_handlers: [
             this.updateFontSelectorParams.bind(this),
             this.updateFontSizeSelectorParams.bind(this),
         ],
-        normalize_listeners: this.normalize.bind(this),
+        on_normalize_handlers: this.normalize.bind(this),
 
         /** Overrides */
         split_element_block_overrides: [

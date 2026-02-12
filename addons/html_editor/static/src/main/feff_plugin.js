@@ -34,8 +34,8 @@ export class FeffPlugin extends Plugin {
 
     /** @type {import("plugins").EditorResources} */
     resources = {
-        normalize_listeners: this.updateFeffs.bind(this),
-        clean_for_save_listeners: this.cleanForSave.bind(this),
+        on_normalize_handlers: this.updateFeffs.bind(this),
+        on_clean_for_save_handlers: this.cleanForSave.bind(this),
         tangible_char_for_keyboard_navigation_predicates: (ev, char, lastSkipped) => {
             // Skip first FEFF, but not the second one (unless shift is pressed).
             if (char === "\uFEFF" && (ev.shiftKey || lastSkipped !== "\uFEFF")) {

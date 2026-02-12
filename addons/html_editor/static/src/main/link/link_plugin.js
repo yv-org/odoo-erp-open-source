@@ -152,7 +152,7 @@ async function fetchAttachmentMetaData(url, ormService) {
  *      isAvailable: (linkEl: HTMLLinkElement) => boolean;
  *      getProps: (props) => props;
  *  }[]} link_popovers
- * @typedef {((linkEl: HTMLAnchorElement) => void)[]} create_link_listeners
+ * @typedef {((linkEl: HTMLAnchorElement) => void)[]} on_create_link_handlers
  */
 
 export class LinkPlugin extends Plugin {
@@ -298,18 +298,18 @@ export class LinkPlugin extends Plugin {
         },
 
         /** Handlers */
-        beforeinput_listeners: withSequence(5, this.onBeforeInput.bind(this)),
-        input_listeners: this.onInputDeleteNormalizeLink.bind(this),
-        before_delete_listeners: this.updateCurrentLinkSyncState.bind(this),
-        delete_listeners: this.onInputDeleteNormalizeLink.bind(this),
-        before_paste_listeners: this.updateCurrentLinkSyncState.bind(this),
-        after_paste_listeners: this.onPasteNormalizeLink.bind(this),
-        selectionchange_listeners: this.handleSelectionChange.bind(this),
-        clean_for_save_listeners: ({ root }) => this.removeEmptyLinks(root),
-        normalize_listeners: this.normalizeLink.bind(this),
-        after_insert_listeners: this.handleAfterInsert.bind(this),
-        on_will_remove_listeners: () => this.closeLinkTools(),
-        to_inline_code_listeners: (node) => {
+        on_beforeinput_handlers: withSequence(5, this.onBeforeInput.bind(this)),
+        on_input_handlers: this.onInputDeleteNormalizeLink.bind(this),
+        on_before_delete_handlers: this.updateCurrentLinkSyncState.bind(this),
+        on_delete_handlers: this.onInputDeleteNormalizeLink.bind(this),
+        on_before_paste_handlers: this.updateCurrentLinkSyncState.bind(this),
+        on_after_paste_handlers: this.onPasteNormalizeLink.bind(this),
+        on_selectionchange_handlers: this.handleSelectionChange.bind(this),
+        on_clean_for_save_handlers: ({ root }) => this.removeEmptyLinks(root),
+        on_normalize_handlers: this.normalizeLink.bind(this),
+        on_after_insert_handlers: this.handleAfterInsert.bind(this),
+        on_will_remove_handlers: () => this.closeLinkTools(),
+        on_to_inline_code_handlers: (node) => {
             this.removeEmptyLinks(node);
             for (const btn of selectElements(node, "a.btn")) {
                 // Remove all attributes from the button link except "href"
@@ -412,7 +412,7 @@ export class LinkPlugin extends Plugin {
             link.setAttribute(param, `${value}`);
         }
         link.innerText = label;
-        this.trigger("create_link_listeners", link);
+        this.trigger("on_create_link_handlers", link);
         return link;
     }
 
@@ -450,7 +450,7 @@ export class LinkPlugin extends Plugin {
             icon: "fa-link",
             run: () => {
                 this.trigger(
-                    "before_paste_listeners",
+                    "on_before_paste_handlers",
                     this.dependencies.selection.getEditableSelection()
                 );
                 this.dependencies.dom.insert(this.createLink(url, text));

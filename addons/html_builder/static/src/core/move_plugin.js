@@ -36,7 +36,7 @@ export class MovePlugin extends Plugin {
             getButtons: this.getActiveOverlayButtons.bind(this),
         }),
         on_cloned_handlers: this.onCloned.bind(this),
-        on_will_remove_listeners: this.onWillRemove.bind(this),
+        on_will_remove_handlers: this.onWillRemove.bind(this),
         on_element_dropped_sequential_async_handlers: this.onElementDropped.bind(this),
         is_movable_selector: [
             {

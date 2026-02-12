@@ -60,10 +60,10 @@ export class TableAlignPlugin extends Plugin {
         ],
 
         /** Handlers */
-        selectionchange_listeners: this.updateVerticalAlignParams.bind(this),
-        post_undo_listeners: this.updateVerticalAlignParams.bind(this),
-        post_redo_listeners: this.updateVerticalAlignParams.bind(this),
-        remove_all_formats_listeners: this.setVerticalAlignment.bind(this),
+        on_selectionchange_handlers: this.updateVerticalAlignParams.bind(this),
+        on_post_undo_handlers: this.updateVerticalAlignParams.bind(this),
+        on_post_redo_handlers: this.updateVerticalAlignParams.bind(this),
+        on_remove_all_formats_handlers: this.setVerticalAlignment.bind(this),
 
         /** Predicates */
         has_format_predicates: (node) => {

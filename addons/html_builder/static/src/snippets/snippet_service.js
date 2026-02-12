@@ -340,7 +340,7 @@ export class SnippetModel extends Reactive {
      *
      * @param {HTMLElement} snippetEl the snippet we want to save
      * @param {Array<Function>} cleanForSaveListeners all the handlers of the
-     *     `clean_for_save_listeners` resources
+     *     `on_clean_for_save_handlers` resources
      * @param {Function} wrapWithSaveSnippetHandlers a function that processes the snippet
      * before and/or after the cloning. E.g. stopping the interactions before
      * cloning and restarting them after cloning.

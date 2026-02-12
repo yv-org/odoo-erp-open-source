@@ -20,8 +20,8 @@ import { EmphasizeAnimatedText } from "./emphasize_animated_text";
  */
 
 /**
- * @typedef {((editingElement: HTMLElement) => Promise<void>)[]} on_hover_animation_mode_cleaned_handlers
- * @typedef {((editingElement: HTMLElement) => Promise<void>)[]} set_hover_effect_handlers
+ * @typedef {((editingElement: HTMLElement) => Promise<void>)[]} on_hover_animation_mode_cleaned_sequential_async_handlers
+ * @typedef {((editingElement: HTMLElement) => Promise<void>)[]} on_hover_animation_mode_applied_sequential_async_handlers
  */
 
 export class AnimateOptionPlugin extends Plugin {
@@ -61,8 +61,8 @@ export class AnimateOptionPlugin extends Plugin {
             ForceAnimationAction,
             SetAnimationEffectAction,
         },
-        normalize_listeners: this.normalize.bind(this),
-        clean_for_save_listeners: this.cleanForSave.bind(this),
+        on_normalize_handlers: this.normalize.bind(this),
+        on_clean_for_save_handlers: this.cleanForSave.bind(this),
         splittable_node_predicates: (node) => {
             if (node.classList?.contains("o_animated_text")) {
                 return false;
@@ -395,7 +395,7 @@ export class SetAnimationModeAction extends BuilderAction {
             // Use getResource instead of this.dependencies as imageHover is not
             // included in translation. This implementation is a hack and could
             // be improved.
-            await this.getResource("on_hover_animation_mode_cleaned_handlers")[0](editingElement);
+            await this.triggerAsync("on_hover_animation_mode_cleaned_sequential_async_handlers", editingElement);
         }
 
         const isNextAnimationFadein = this.animationWithFadein.includes(nextAction.value);
@@ -419,7 +419,7 @@ export class SetAnimationModeAction extends BuilderAction {
             // Use getResource instead of this.dependencies as imageHover is not
             // included in translation. This implementation is a hack and could
             // be improved.
-            await this.getResource("set_hover_effect_handlers")[0](editingElement);
+            await this.triggerAsync("on_hover_animation_mode_applied_sequential_async_handlers", editingElement);
         }
         if (forceAnimation) {
             this.dependencies.animateOption.forceAnimation(editingElement);

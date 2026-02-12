@@ -39,7 +39,7 @@ export const DEFAULT_IMAGE_QUALITY = "92";
  *     processContext: { svg: SVGElement, svgAspectRatio: number, svgWidth: number }
  *   ) => Promise<[newUrl: string, handlerDataset: object]>
  * )[]} process_image_post_processors
- * @typedef {((args: {imageEl: HTMLElement}) => void)[]} on_image_updated_listeners
+ * @typedef {((args: {imageEl: HTMLElement}) => void)[]} on_image_updated_handlers
  */
 
 export class ImagePostProcessPlugin extends Plugin {
@@ -288,7 +288,7 @@ export class ImagePostProcessPlugin extends Plugin {
                 delete el.dataset[key];
             }
         }
-        this.trigger("on_image_updated_listeners", { imageEl: el });
+        this.trigger("on_image_updated_handlers", { imageEl: el });
     }
 }
 

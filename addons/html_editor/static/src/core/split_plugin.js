@@ -51,8 +51,8 @@ const [getPreviousLeavesInBlock, getNextLeavesInBlock] = [DIRECTIONS.LEFT, DIREC
  */
 
 /**
- * @typedef {(({element: HTMLElement, secondPart: HTMLElement}) => void)[]} after_split_element_listeners
- * @typedef {(() => void)[]} before_split_block_listeners
+ * @typedef {(({element: HTMLElement, secondPart: HTMLElement}) => void)[]} on_after_split_element_handlers
+ * @typedef {(() => void)[]} on_before_split_block_handlers
  *
  * @typedef {((params: { targetNode: Node, targetOffset: number, blockToSplit: HTMLElement | null }) => void | true)[]} split_element_block_overrides
  *
@@ -74,7 +74,7 @@ export class SplitPlugin extends Plugin {
     ];
     /** @type {import("plugins").EditorResources} */
     resources = {
-        beforeinput_listeners: this.onBeforeInput.bind(this),
+        on_beforeinput_handlers: this.onBeforeInput.bind(this),
 
         splittable_node_predicates: [
             // An unremovable element is also unmergeable (as merging two
@@ -130,7 +130,7 @@ export class SplitPlugin extends Plugin {
     // commands
     // --------------------------------------------------------------------------
     splitBlock() {
-        this.trigger("before_split_block_listeners");
+        this.trigger("on_before_split_block_handlers");
         let selection = this.dependencies.selection.getSelectionData().deepEditableSelection;
         if (!selection.isCollapsed) {
             // @todo @phoenix collapseIfZWS is not tested
@@ -237,7 +237,7 @@ export class SplitPlugin extends Plugin {
         const children = childNodes(element);
         secondPart.append(...children.slice(offset));
         element.after(secondPart);
-        this.trigger("after_split_element_listeners", { element, secondPart });
+        this.trigger("on_after_split_element_handlers", { element, secondPart });
         return [element, secondPart];
     }
 

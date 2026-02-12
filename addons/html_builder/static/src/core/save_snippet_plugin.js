@@ -39,9 +39,9 @@ export class SaveSnippetPlugin extends Plugin {
     }
 
     /**
-     * Execute the `before_save_handlers` on {@link snippetEl},
+     * Execute the `on_before_save_handlers` on {@link snippetEl},
      * then execute {@link callback}, and finally execute the
-     * `after_save_listeners` on {@link snippetEl}.
+     * `on_after_save_handlers` on {@link snippetEl}.
      * This is used, for example, to stop the interactions before cloning a
      * snippet, and restarting them after cloning it.
      *
@@ -49,12 +49,12 @@ export class SaveSnippetPlugin extends Plugin {
      * @param {Function} callback
      */
     async wrapWithBeforeAfterSaveHandlers(snippetEl, callback) {
-        await Promise.all(this.trigger("before_save_handlers", snippetEl));
+        await Promise.all(this.trigger("on_before_save_handlers", snippetEl));
         let node;
         try {
             node = callback();
         } finally {
-            this.trigger("after_save_listeners", snippetEl);
+            this.trigger("on_after_save_handlers", snippetEl);
         }
         return node;
     }
@@ -68,7 +68,7 @@ export class SaveSnippetPlugin extends Plugin {
             }
         }
         const cleanForSaveHandlers = [
-            ...this.getResource("clean_for_save_listeners"),
+            ...this.getResource("on_clean_for_save_handlers"),
             ({ root }) => escapeTextNodes(root),
         ];
         const savedName = await this.config.saveSnippet(

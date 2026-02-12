@@ -15,7 +15,7 @@ import { rpc } from "@web/core/network/rpc";
 /**
  * @typedef {((el: HTMLElement) => HTMLElement)[]} closest_savable_providers
  *
- * @typedef {((args: {imageEl: HTMLElement}) => void)[]} on_image_saved_listeners
+ * @typedef {((args: {imageEl: HTMLElement}) => void)[]} on_image_saved_handlers
  */
 
 export class ImageSavePlugin extends Plugin {
@@ -25,10 +25,10 @@ export class ImageSavePlugin extends Plugin {
 
     /** @type {import("plugins").EditorResources} */
     resources = {
-        before_save_handlers: this.savePendingImages.bind(this),
+        on_before_save_handlers: this.savePendingImages.bind(this),
 
         ...(this.config.dropImageAsAttachment && {
-            added_image_listeners: (img) => img.classList.add("o_b64_image_to_save"),
+            on_added_image_handlers: (img) => img.classList.add("o_b64_image_to_save"),
         }),
     };
 
@@ -241,7 +241,7 @@ export class ImageSavePlugin extends Plugin {
                 el.setAttribute("srcset", srcset.join(", "));
             }
         }
-        this.trigger("on_image_saved_listeners", { imageEl: el });
+        this.trigger("on_image_saved_handlers", { imageEl: el });
     }
 
     getImageBase64Payload(el) {

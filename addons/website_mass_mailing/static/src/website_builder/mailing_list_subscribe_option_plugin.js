@@ -16,7 +16,7 @@ class MailingListSubscribeOptionPlugin extends Plugin {
             ToggleThanksMessageAction,
         },
         on_snippet_dropped_handlers: this.onSnippetDropped.bind(this),
-        clean_for_save_listeners: this.cleanForSave.bind(this),
+        on_clean_for_save_handlers: this.cleanForSave.bind(this),
     };
 
     setup() {

@@ -60,10 +60,10 @@ export class AlignPlugin extends Plugin {
         ],
 
         /** Handlers */
-        selectionchange_listeners: this.updateAlignmentParams.bind(this),
-        post_undo_listeners: this.updateAlignmentParams.bind(this),
-        post_redo_listeners: this.updateAlignmentParams.bind(this),
-        remove_all_formats_listeners: this.setAlignment.bind(this),
+        on_selectionchange_handlers: this.updateAlignmentParams.bind(this),
+        on_post_undo_handlers: this.updateAlignmentParams.bind(this),
+        on_post_redo_handlers: this.updateAlignmentParams.bind(this),
+        on_remove_all_formats_handlers: this.setAlignment.bind(this),
 
         /** Predicates */
         has_format_predicates: (node) => {

@@ -5,7 +5,7 @@ class AlertOptionPlugin extends Plugin {
     static id = "mass_mailing.MailBlockquotePlugin";
 
     resources = {
-        clean_for_save_listeners: this.cleanForSave.bind(this),
+        on_clean_for_save_handlers: this.cleanForSave.bind(this),
     };
 
     cleanForSave({ root }) {

@@ -52,8 +52,8 @@ function isFormatted(formatPlugin, format) {
  * @typedef {((formatName: string, options: {
  *      formatProps: object,
  *      applyStyle: boolean,
- * }) => void | boolean)[]} format_selection_listeners
- * @typedef {(() => void)[]} remove_all_formats_listeners
+ * }) => void | boolean)[]} on_format_selection_handlers
+ * @typedef {(() => void)[]} on_remove_all_formats_handlers
  *
  * @typedef {((className: string) => boolean | undefined)[]} format_class_predicates
  * @typedef {((node: Node) => boolean | undefined)[]} has_format_predicates
@@ -183,11 +183,11 @@ export class FormatPlugin extends Plugin {
             }),
         ],
         /** Handlers */
-        beforeinput_listeners: withSequence(20, this.onBeforeInput.bind(this)),
-        clean_for_save_listeners: this.cleanForSave.bind(this),
-        normalize_listeners: this.normalize.bind(this),
-        selectionchange_listeners: this.removeEmptyInlineElement.bind(this),
-        before_set_tag_listeners: this.removeFontSizeFormat.bind(this),
+        on_beforeinput_handlers: withSequence(20, this.onBeforeInput.bind(this)),
+        on_clean_for_save_handlers: this.cleanForSave.bind(this),
+        on_normalize_handlers: this.normalize.bind(this),
+        on_selectionchange_handlers: this.removeEmptyInlineElement.bind(this),
+        on_before_set_tag_handlers: this.removeFontSizeFormat.bind(this),
         before_insert_processors: this.unwrapEmptyFormat.bind(this),
 
         tangible_char_for_keyboard_navigation_predicates: (_, char) => {
@@ -236,7 +236,7 @@ export class FormatPlugin extends Plugin {
     removeAllFormats() {
         const targetedNodes = this.dependencies.selection.getTargetedNodes();
         this.removeFormats(Object.keys(formatsSpecs), targetedNodes);
-        this.trigger("remove_all_formats_listeners");
+        this.trigger("on_remove_all_formats_handlers");
         this.dependencies.history.addStep();
     }
 
@@ -295,7 +295,7 @@ export class FormatPlugin extends Plugin {
     }
 
     formatSelection(formatName, options) {
-        this.trigger("format_selection_listeners", formatName, options);
+        this.trigger("on_format_selection_handlers", formatName, options);
         if (this._formatSelection(formatName, options) && !options?.removeFormat) {
             this.dependencies.history.addStep();
         }

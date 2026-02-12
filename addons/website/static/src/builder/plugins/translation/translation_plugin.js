@@ -7,7 +7,7 @@ import { withSequence } from "@html_editor/utils/resource";
 import { makeContentsInline, unwrapContents } from "@html_editor/utils/dom";
 
 /**
- * @typedef {((editableEls: HTMLElement[]) => void)[]} mark_translatable_nodes_listeners
+ * @typedef {((editableEls: HTMLElement[]) => void)[]} on_mark_translatable_nodes_handlers
  */
 
 const TRANSLATED_ATTRS = ["placeholder", "title", "alt", "value"];
@@ -52,7 +52,7 @@ export class TranslationPlugin extends Plugin {
 
     /** @type {import("plugins").WebsiteResources} */
     resources = {
-        clean_for_save_listeners: this.cleanForSave.bind(this),
+        on_clean_for_save_handlers: this.cleanForSave.bind(this),
         get_dirty_els: this.getDirtyTranslations.bind(this),
         after_setup_editor_overrides: () => {
             const translationSavableEls = getTranslationAttributeEls(
@@ -74,7 +74,7 @@ export class TranslationPlugin extends Plugin {
             }
             return true;
         },
-        start_edition_listeners: withSequence(5, () => {
+        on_start_edition_handlers: withSequence(5, () => {
             this.prepareTranslation();
         }),
         system_classes: ["o_savable_attribute"],
@@ -301,7 +301,7 @@ export class TranslationPlugin extends Plugin {
                 });
             });
         }
-        this.trigger("mark_translatable_nodes_listeners", this.editableEls);
+        this.trigger("on_mark_translatable_nodes_handlers", this.editableEls);
     }
 
     updateTranslationMap(translateEl, translation, attrName) {

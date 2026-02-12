@@ -11,8 +11,8 @@ export class SanitizePlugin extends Plugin {
     static shared = ["sanitize"];
     /** @type {import("plugins").EditorResources} */
     resources = {
-        clean_for_save_listeners: this.cleanForSave.bind(this),
-        normalize_listeners: this.normalize.bind(this),
+        on_clean_for_save_handlers: this.cleanForSave.bind(this),
+        on_normalize_handlers: this.normalize.bind(this),
     };
 
     setup() {

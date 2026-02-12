@@ -54,11 +54,11 @@ export class DynamicFieldPlugin extends Plugin {
                 commandId: "insertField",
             }),
         ],
-        selectionchange_listeners: withSequence(9, this.onSelectionChanged.bind(this)),
+        on_selectionchange_handlers: withSequence(9, this.onSelectionChanged.bind(this)),
         on_model_change_handlers: this.updateDynamicModel.bind(this),
-        normalize_listeners: withSequence(11, this.normalizeQwebPlaceholders.bind(this)),
+        on_normalize_handlers: withSequence(11, this.normalizeQwebPlaceholders.bind(this)),
         clipboard_content_processors: withSequence(11, this.cleanQwebExpressionsForCopy.bind(this)),
-        clean_for_save_listeners: withSequence(11, this.cleanQwebExpressionsForSave.bind(this)),
+        on_clean_for_save_handlers: withSequence(11, this.cleanQwebExpressionsForSave.bind(this)),
     };
 
     fieldTagName = "T";
@@ -169,7 +169,7 @@ export class DynamicFieldPlugin extends Plugin {
                             apply: () => {
                                 target.textContent = "";
                                 this.normalizeQwebPlaceholders(target);
-                                this.trigger("dynamic_field_edit_apply_listeners", target);
+                                this.trigger("on_dynamic_field_edit_apply_handlers", target);
                             },
                             revert: () => {
                                 target.textContent = prevText;
