@@ -18,7 +18,7 @@ declare module "plugins" {
     import { target_hide, target_show, VisibilityShared } from "@html_builder/core/visibility_plugin";
     import { default_shape_providers, image_shape_groups_providers, post_compute_shape_listeners } from "@html_builder/plugins/image/image_shape_option_plugin";
     import { background_filter_target_providers, get_target_element_providers, on_bg_image_hide_listeners } from "@html_builder/plugins/background_option/background_image_option_plugin";
-    import { is_draggable_predicates, on_element_dragged_listeners, on_element_dropped_handlers, on_element_dropped_near_listeners, on_element_dropped_over_listeners, on_element_move_listeners, on_element_out_dropzone_listeners, on_element_over_dropzone_listeners, on_prepare_drag_handlers } from "@html_builder/core/drag_and_drop_plugin";
+    import { is_draggable_predicates, on_element_dragged_listeners, on_element_dropped_sequential_async_handlers, on_element_dropped_near_listeners, on_element_dropped_over_listeners, on_element_move_listeners, on_element_out_dropzone_listeners, on_element_over_dropzone_listeners, on_prepare_drag_handlers } from "@html_builder/core/drag_and_drop_plugin";
     import { lower_panel_entries, on_mobile_preview_clicked, dom_updated_listeners } from "@html_builder/builder";
     import { on_reveal_target_listeners } from "@html_builder/sidebar/invisible_elements_panel";
     import { on_snippet_dragged_listeners, on_snippet_dropped_handlers, on_snippet_dropped_near_listeners, on_snippet_dropped_over_listeners, on_snippet_move_listeners, on_snippet_out_dropzone_listeners, on_snippet_over_dropzone_listeners } from "@html_builder/sidebar/block_tab";
@@ -99,7 +99,7 @@ declare module "plugins" {
         on_bg_color_updated_handlers: on_bg_color_updated_handlers;
         on_cloned_handlers: on_cloned_handlers;
         on_element_arrow_moved_handlers: on_element_arrow_moved_handlers;
-        on_element_dropped_handlers: on_element_dropped_handlers;
+        on_element_dropped_sequential_async_handlers: on_element_dropped_sequential_async_handlers;
         on_prepare_drag_handlers: on_prepare_drag_handlers;
         on_snippet_dropped_handlers: on_snippet_dropped_handlers;
         save_element_handlers: save_element_handlers;

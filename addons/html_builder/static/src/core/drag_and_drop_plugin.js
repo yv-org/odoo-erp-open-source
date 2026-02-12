@@ -49,7 +49,7 @@ import { selectElements } from "@html_editor/utils/dom_traversal";
  * @typedef {((arg: {
  *      droppedEl: HTMLElement,
  *      dragState: DragState,
- * }) => Promise<boolean>)[]} on_element_dropped_handlers
+ * }) => Promise<void>)[]} on_element_dropped_sequential_async_handlers
  * @typedef {((arg: {
  *      droppedEl: HTMLElement,
  *      dropzoneEl: HTMLElement,
@@ -427,17 +427,10 @@ export class DragAndDropPlugin extends Plugin {
                 this.dragState.dropCloneEl?.remove();
 
                 // Process the dropped element.
-                for (const onElementDropped of this.getResource("on_element_dropped_handlers")) {
-                    const cancel = await onElementDropped({
-                        droppedEl: this.overlayTarget,
-                        dragState: this.dragState,
-                    });
-                    // Cancel everything if the resource asked to.
-                    if (cancel) {
-                        this.cancelDragAndDrop();
-                        return;
-                    }
-                }
+                await this.triggerAsync("on_element_dropped_sequential_async_handlers", {
+                    droppedEl: this.overlayTarget,
+                    dragState: this.dragState,
+                });
 
                 // Add a history step only if the element was not dropped where
                 // it was before, otherwise cancel everything.
