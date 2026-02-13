@@ -162,7 +162,7 @@ export class TablePlugin extends Plugin {
                 return true;
             }
         },
-        on_normalize_handlers: this.distributeTableColorsToAllCells.bind(this),
+        normalize_processors: this.distributeTableColorsToAllCells.bind(this),
     };
 
     setup() {

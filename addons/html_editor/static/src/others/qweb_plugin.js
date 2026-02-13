@@ -46,7 +46,7 @@ export class QWebPlugin extends Plugin {
                 delete element.dataset.oeProtected;
             }
         },
-        on_normalize_handlers: withSequence(0, this.normalize.bind(this)),
+        normalize_processors: withSequence(0, this.normalize.bind(this)),
 
         system_attributes: QWEB_DATA_ATTRIBUTES,
         removable_node_predicates: (node) => {

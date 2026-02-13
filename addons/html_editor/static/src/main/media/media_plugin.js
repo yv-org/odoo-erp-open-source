@@ -86,7 +86,7 @@ export class MediaPlugin extends Plugin {
 
         /** Handlers */
         clean_for_save_processors: ({ root }) => this.cleanForSave(root),
-        on_normalize_handlers: this.normalizeMedia.bind(this),
+        normalize_processors: this.normalizeMedia.bind(this),
         on_selectionchange_handlers: this.selectAroundIcon.bind(this),
 
         splittable_node_predicates: (node) => {

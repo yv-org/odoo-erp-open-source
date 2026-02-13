@@ -20,7 +20,7 @@ export class ProtectedNodePlugin extends Plugin {
     resources = {
         /** Handlers */
         clean_for_save_processors: ({ root }) => this.cleanForSave(root),
-        on_normalize_handlers: withSequence(0, this.normalize.bind(this)),
+        normalize_processors: withSequence(0, this.normalize.bind(this)),
         on_before_filter_mutation_record_handlers: this.beforeFilteringMutationRecords.bind(this),
 
         splittable_node_predicates: [

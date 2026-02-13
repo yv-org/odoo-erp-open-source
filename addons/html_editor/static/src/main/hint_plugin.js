@@ -30,7 +30,7 @@ export class HintPlugin extends Plugin {
             this.clearHints();
             this.updateHints();
         },
-        on_normalize_handlers: this.normalize.bind(this),
+        normalize_processors: this.normalize.bind(this),
         clean_for_save_processors: ({ root }) => this.clearHints(root),
         on_content_updated_handlers: this.updateHints.bind(this),
 

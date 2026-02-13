@@ -25,7 +25,7 @@ export class EmbeddedComponentPlugin extends Plugin {
     /** @type {import("plugins").EditorResources} */
     resources = {
         /** Handlers */
-        on_normalize_handlers: withSequence(0, this.normalize.bind(this)),
+        normalize_processors: withSequence(0, this.normalize.bind(this)),
         clean_for_save_processors: ({ root }) => this.cleanForSave(root),
         on_attribute_change_handlers: this.onChangeAttribute.bind(this),
         on_restore_savepoint_handlers: () => this.handleComponents(this.editable),

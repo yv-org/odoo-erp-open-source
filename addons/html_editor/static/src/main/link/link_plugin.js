@@ -306,7 +306,7 @@ export class LinkPlugin extends Plugin {
         on_after_paste_handlers: this.onPasteNormalizeLink.bind(this),
         on_selectionchange_handlers: this.handleSelectionChange.bind(this),
         clean_for_save_processors: ({ root }) => this.removeEmptyLinks(root),
-        on_normalize_handlers: this.normalizeLink.bind(this),
+        normalize_processors: this.normalizeLink.bind(this),
         on_after_insert_handlers: this.handleAfterInsert.bind(this),
         on_will_remove_handlers: () => this.closeLinkTools(),
         on_to_inline_code_handlers: (node) => {

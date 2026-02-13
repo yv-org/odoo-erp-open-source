@@ -39,7 +39,7 @@ export class LinkSelectionPlugin extends Plugin {
         /** Handlers */
         on_selectionchange_handlers: this.resetLinkInSelection.bind(this),
         clean_for_save_processors: ({ root }) => this.clearLinkInSelectionClass(root),
-        on_normalize_handlers: () => this.resetLinkInSelection(),
+        normalize_processors: () => this.resetLinkInSelection(),
         feff_providers: this.addFeffsToLinks.bind(this),
         system_classes: ["o_link_in_selection"],
         selection_placeholder_container_predicates: (container) => {
