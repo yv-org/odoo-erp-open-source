@@ -10,7 +10,7 @@ import {
 } from "@odoo/hoot-dom";
 import { advanceTime, Deferred } from "@odoo/hoot-mock";
 import { Component, onWillDestroy, markup, xml } from "@odoo/owl";
-import { clearRegistry, patchWithCleanup } from "@web/../tests/web_test_helpers";
+import { clearRegistry, contains, patchWithCleanup } from "@web/../tests/web_test_helpers";
 import { registry } from "@web/core/registry";
 import { patch } from "@web/core/utils/patch";
 import { Colibri } from "@web/public/colibri";
@@ -2457,6 +2457,52 @@ describe("locked", () => {
         expect.verifySteps(["updateContent"]);
         await click(queryOne(".test"));
         expect.verifySteps(["protect", "done", "unprotect", "updateContent"]);
+    });
+
+    test.debug("locked event handler loading effect", async () => {
+        let handlerDuration = 0;
+        class Test extends Interaction {
+            static selector = ".test";
+            dynamicContent = {
+                button: {
+                    "t-on-click": this.locked(this.onClickLong, true),
+                },
+            };
+            async onClickLong() {
+                await new Promise((resolve) => setTimeout(resolve, handlerDuration));
+                expect.step("handler done");
+            }
+        }
+
+        await startInteraction(Test, TemplateTestDoubleButton, {
+            waitForStart: false,
+        });
+
+        const observer = new MutationObserver((mutations) => {
+            for (const m of mutations) {
+                if ([...m.addedNodes].some((node) => node.tagName === "SPAN")) {
+                    expect.step("loading added");
+                }
+            }
+        });
+        observer.observe(queryFirst("button"), { childList: true });
+
+        handlerDuration = 5000;
+        await contains("button").click();
+        await advanceTime(1000);
+        expect.verifySteps(["loading added"]);
+        await advanceTime(handlerDuration);
+        expect.verifySteps(["handler done"]);
+
+        handlerDuration = 100;
+        await contains("button").click();
+        await advanceTime(200);
+        expect.verifySteps(["handler done"]);
+        await advanceTime(1000);
+        expect.verifySteps([], {
+            message:
+                "loading should not be added for handlers shorter than the debounce duration of makeButtonHandler (400ms)",
+        });
     });
 });
 
