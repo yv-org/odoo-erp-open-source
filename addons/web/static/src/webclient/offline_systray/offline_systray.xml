@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="web.OfflineSystray">
+        <div t-if="this.offlineService.offline and !offlineService.hasScheduledCalls" t-on-click="() => this.offlineService.checkConnection()">
+            <i t-if="env.isSmall"
+                class="fa fa-chain-broken o_nav_entry text-danger offline_systray"
+                role="img"
+                aria-label="Working offline"
+                data-tooltip="Working offline"/>
+            <button t-else=""
+                class="o_nav_entry px-2 o_tag text-bg-danger offline_systray"
+                data-available-offline=""
+                data-tooltip="Click to check connection">
+                <i class="fa fa-chain-broken me-1"></i> Working offline
+            </button>
+        </div>
+        <Dropdown t-if="offlineService.hasScheduledCalls">
+            <div t-on-click="() => this.offlineService.checkConnection()">
+                <i t-if="env.isSmall"
+                    t-attf-class="fa {{ inError? 'fa-exclamation' : 'fa-chain-broken' }} o_nav_entry text-danger offline_systray"
+                    role="img"
+                    t-attf-aria-label="{{ inError ? 'Sync Issues' : 'Working offline' }}"
+                    t-attf-data-tooltip="{{ inError ? 'Sync Issues' : 'Working offline'"/>
+                <button t-else=""
+                    class="o_nav_entry px-2 o_tag text-bg-danger offline_systray"
+                    data-available-offline=""
+                    data-tooltip="Click to check connection and Sync">
+                    <i t-attf-class="fa {{ inError ? 'fa-exclamation' : 'fa-chain-broken' me-1"/><t t-esc="labelText"></t><i class="fa fa-caret-down ms-2"/>
+                </button>
+            </div>
+            <t t-set-slot="content">
+                <table class="table table-sm table-hover position-relative mb-0 o_list_table_grouped">
+                    <tbody>
+                    <t t-foreach="groupEntries" t-as="entry" t-key="entry[0]">
+                        <tr class="o_group_has_content o_group_header o_group_open">
+                                <th class="o_group_name fs-6 fw-bold text-body"
+                                    colspan="3">
+                                <div class="d-flex align-items-center">
+                                    <span class="fw-normal">
+                                        <t t-out="entry[0]"/>
+                                    </span>
+                                </div>
+                            </th>
+                        </tr>
+                        <t t-foreach="entry[1]" t-as="element" t-key="element.id">
+                                <tr 
+                                    class="o_data_row"
+                                    t-att-data-tooltip-template="'web.OfflineSystrayTooltip'"
+                                    t-att-data-tooltip-info="element.changes">
+                                <td 
+                                    t-if="element.viewType === 'form'"
+                                    class="o_data_cell cursor-pointer o_field_cell o_list_char o_required_modifier o_readonly_modifier"
+                                    t-att-name="element.displayName"
+                                    t-on-click="() => this.openView(element.id)">
+                                    <t t-esc="element.displayName"/>
+                                </td>
+                                <td 
+                                    t-else=""
+                                    class="o_data_cell o_field_cell o_list_char o_required_modifier o_readonly_modifier text-muted"
+                                    t-att-name="element.displayName">
+                                    <t t-esc="element.displayName"/>
+                                </td>
+                                <td 
+                                    t-attf-class="o_data_cell o_field_cell o_list_char o_required_modifier o_readonly_modifier {{element.error ? 'text-danger': ''}}"
+                                    t-att-name="element.status">
+                                    <i t-if="element.error" class="o_button_icon fa fa-fw fa-exclamation-circle text-danger me-1"/>
+                                    <t t-esc="element.status"/>
+                                </td>
+                                <td class="o_data_cell w-print-0 p-print-0 cursor-pointer o_list_button">
+                                    <button
+                                        class="btn btn-link"
+                                        title="Discard offline changes"
+                                        data-available-offline=""
+                                        t-on-click.stop="() => this.offlineService.removeScheduledORM(element.id)">
+                                        <i class="o_button_icon fa fa-fw fa-trash me-1"/>
+                                     </button>
+                                </td>
+                            </tr>
+                        </t>
+                     </t>
+                    </tbody>
+                </table>
+            </t>
+        </Dropdown>
+    </t>
+
+    <t t-name="web.OfflineSystrayTooltip">
+        <t t-foreach="entries" t-as="entry" t-key="entry[0]">
+            <div>
+                <t t-esc="entry[0]"/> -- <t t-esc="entry[1]"/>
+            </div>
+        </t>
+    </t>
+</templates>
