@@ -18,7 +18,7 @@
                                     tabindex="-1"
                                     clickParams="{type: 'object', name: 'action_view_source'}"
                                     record="currentRecord.record"
-                                    title="currentRecord.record.work_entry_source">
+                                    title="currentRecord.record.tracking_method">
                                 <t t-set-slot="contents">
                                     <i class="fa fa-link"/>
                                 </t>
