@@ -3,6 +3,7 @@ import { Plugin } from "@html_editor/plugin";
 import { closestBlock } from "@html_editor/utils/blocks";
 import { unwrapContents } from "@html_editor/utils/dom";
 import { closestElement } from "@html_editor/utils/dom_traversal";
+import { createGrid } from "@html_editor/utils/column";
 
 const REGEX_BOOTSTRAP_COLUMN = /(?:^| )col(-[a-zA-Z]+)?(-\d+)?(?= |$)/;
 
@@ -98,6 +99,10 @@ export class ColumnPlugin extends Plugin {
                 this.removeColumns(anchor);
             }
         } else if (numberOfColumns) {
+            if (this.delegateTo("columnize_overrides", selectionToRestore, numberOfColumns)) {
+                this.dependencies.history.addStep();
+                return;
+            }
             this.createColumns(anchor, numberOfColumns, addParagraphAfter);
         }
         this.dependencies.selection.setSelection(selectionToRestore);
@@ -120,34 +125,19 @@ export class ColumnPlugin extends Plugin {
     }
 
     createColumns(anchor, numberOfColumns, addParagraphAfter) {
-        const container = this.document.createElement("div");
-        if (!closestElement(anchor, ".container")) {
-            container.classList.add("container");
-        }
-        container.classList.add("o_text_columns", "o-contenteditable-false");
-        const row = this.document.createElement("div");
-        row.classList.add("row");
-        container.append(row);
         const block = closestBlock(anchor);
-        // resetOuids(block);
-        const columnSize = Math.floor(12 / numberOfColumns);
-        const columns = [];
-        for (let i = 0; i < numberOfColumns; i++) {
-            const column = this.document.createElement("div");
-            column.classList.add(`col-${columnSize}`, "o-contenteditable-true");
-            row.append(column);
-            columns.push(column);
-        }
+        const { container, columns } = createGrid(this.document, numberOfColumns, anchor);
+        const createNewParagraph = () => {
+            const baseContainer = this.dependencies.baseContainer.createBaseContainer();
+            baseContainer.append(this.document.createElement("br"));
+            return baseContainer;
+        };
         if (addParagraphAfter) {
-            const baseContainer = this.dependencies.baseContainer.createBaseContainer();
-            baseContainer.append(this.document.createElement("br"));
-            block.after(baseContainer);
+            block.after(createNewParagraph());
         }
-        columns.shift().append(block);
-        for (const column of columns) {
-            const baseContainer = this.dependencies.baseContainer.createBaseContainer();
-            baseContainer.append(this.document.createElement("br"));
-            column.append(baseContainer);
+        columns[0].append(block);
+        for (let i = 1; i < columns.length; i++) {
+            columns[i].append(createNewParagraph());
         }
         this.dependencies.dom.insert(container);
     }

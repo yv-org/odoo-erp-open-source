@@ -32,6 +32,7 @@ import { compareListTypes, createList, insertListAfter, isListItem } from "./uti
 import { callbacksForCursorUpdate } from "@html_editor/utils/selection";
 import { withSequence } from "@html_editor/utils/resource";
 import { baseContainerGlobalSelector } from "@html_editor/utils/base_container";
+import { createGrid } from "@html_editor/utils/column";
 
 export class ListPlugin extends Plugin {
     static id = "list";
@@ -129,6 +130,7 @@ export class ListPlugin extends Plugin {
         triple_click_overrides: this.handleTripleClick.bind(this),
         node_to_insert_processors: this.processNodeToInsert.bind(this),
         before_insert_within_pre_processors: this.insertListWithinPre.bind(this),
+        columnize_overrides: this.handleColumnize.bind(this),
     };
 
     setup() {
@@ -575,6 +577,44 @@ export class ListPlugin extends Plugin {
         }
         this.outdentTopLevelLI(li);
         return null;
+    }
+
+    handleColumnize(selection, numberOfColumns) {
+        const li = closestElement(selection.anchorNode, "li");
+        if (!li) {
+            return false;
+        }
+        let listBeforeBlock = li.closest("ol, ul");
+        if (li.nextElementSibling) {
+            listBeforeBlock = this.splitList(li.nextElementSibling).previousElementSibling;
+        }
+        const { container, columns } = createGrid(
+            this.document,
+            numberOfColumns,
+            selection.anchorNode
+        );
+        const createNewParagraph = () => {
+            const baseContainer = this.dependencies.baseContainer.createBaseContainer();
+            baseContainer.append(this.document.createElement("br"));
+            return baseContainer;
+        };
+        for (const column of columns) {
+            column.append(createNewParagraph());
+        }
+        listBeforeBlock.after(createNewParagraph());
+        // After splitting the list we put selection in the paragraph outside
+        // of the list so the `insert` add the columns there.
+        this.dependencies.selection.setSelection({
+            anchorNode: listBeforeBlock.nextElementSibling,
+            anchorOffset: 0,
+        });
+        this.dependencies.dom.insert(container);
+        // After insertion we put selection in the new columns.
+        this.dependencies.selection.setSelection({
+            anchorNode: columns[0].firstElementChild,
+            anchorOffset: 0,
+        });
+        return true;
     }
 
     /**
