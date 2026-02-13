@@ -15,10 +15,17 @@
 
 /** TODO: Introduce a position parameter to the plugin registry in order to load them in a specific order */
 import * as spreadsheet from "@odoo/o-spreadsheet";
+<<<<<<< ebcafa772ea9b9bd4a4cba6b4f06ab1b196b8d82
 import { _t } from "@web/core/l10n/translation";
 
 const { corePluginRegistry, coreViewsPluginRegistry, featurePluginRegistry } =
     spreadsheet.registries;
+||||||| 7c8de60b9eb243dcbd41bb439c6a98240f4ecade
+const { corePluginRegistry, coreViewsPluginRegistry, featurePluginRegistry } = spreadsheet.registries;
+=======
+const { corePluginRegistry, coreViewsPluginRegistry, featurePluginRegistry } =
+    spreadsheet.registries;
+>>>>>>> 0418309f919d4b063cce137849a11dc1d942d0be
 
 import {
     GlobalFiltersCorePlugin,
@@ -38,6 +45,7 @@ import {
 } from "@spreadsheet/chart/index"; // Odoochart depends on filter for its getters
 import { PivotCoreGlobalFilterPlugin } from "./pivot/plugins/pivot_core_global_filter_plugin";
 import { PivotOdooUIPlugin } from "./pivot/plugins/pivot_odoo_ui_plugin";
+<<<<<<< ebcafa772ea9b9bd4a4cba6b4f06ab1b196b8d82
 import { ListCoreGlobalFilterPlugin } from "./list/plugins/list_core_global_filter_plugin";
 import { globalFieldMatchingRegistry } from "./global_filters/helpers";
 
@@ -96,6 +104,10 @@ globalFieldMatchingRegistry.add("chart", {
             .map((chartId) => getters.getChartDataSource(chartId).loadMetadata()),
     getFields: (getters, chartId) => getters.getChartDataSource(chartId).getFields(),
 });
+||||||| 7c8de60b9eb243dcbd41bb439c6a98240f4ecade
+=======
+import { LoggingUIPlugin } from "@spreadsheet/logging/logging_ui_plugin";
+>>>>>>> 0418309f919d4b063cce137849a11dc1d942d0be
 
 corePluginRegistry.add("OdooGlobalFiltersCorePlugin", GlobalFiltersCorePlugin);
 corePluginRegistry.add("PivotOdooCorePlugin", PivotOdooCorePlugin);
@@ -112,6 +124,7 @@ coreViewsPluginRegistry.add(
 );
 coreViewsPluginRegistry.add("OdooListCoreViewPlugin", ListCoreViewPlugin);
 coreViewsPluginRegistry.add("odooChartUIPlugin", OdooChartUIPlugin);
+coreViewsPluginRegistry.add("OdooLoggingUIPlugin", LoggingUIPlugin);
 
 featurePluginRegistry.add("OdooPivotGlobalFilterUIPlugin", PivotUIGlobalFilterPlugin);
 featurePluginRegistry.add("OdooGlobalFiltersUIPlugin", GlobalFiltersUIPlugin);
