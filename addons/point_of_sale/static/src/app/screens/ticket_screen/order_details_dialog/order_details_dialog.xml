@@ -4,24 +4,21 @@
             <div class="d-flex flex-column gap-3 rounded-2">
                 <t t-foreach="this.orderDetails" t-as="card" t-key="card.title">
                     <div class="card border rounded-2">
-                        <!-- Header -->
-                        <div class="card-header d-flex justify-content-between align-items-center bg-secondary py-2 px-3">
-                            <div class="d-flex align-items-center">
-                                <i t-att-class="`fa ${card.icon} fs-6`" aria-hidden="true"/>
-                                <h5 class="ms-2 mb-0 fw-semibold text-dark">
-                                    <t t-esc="card.title"/>
-                                    <small class="text-muted ms-2"><b><t t-out="card.subtitle"/></b></small>
-                                </h5>
-                            </div>
-                            <!-- Buttons -->
-                            <t t-if="card.buttons">
-                                <div class="d-flex gap-2">
-                                    <t t-foreach="card.buttons" t-as="btn" t-key="btn_index">
-                                        <button t-if="btn.visible and btn.action" t-on-click="btn.action" t-attf-class="btn rounded-2 btn-sm btn-{{btn.color}} rounded-2" t-esc="btn.label" />
-                                        <BadgeTag t-if="!btn.action" color="btn.colorIndex" text="btn.label"/>
-                                    </t>
+                        <div class="card-header bg-secondary py-2 px-3">
+                            <div class="row">
+                                <div class="col-2"></div>
+                                <div class="col-8 d-flex align-items-center flex-column">
+                                    <div class="d-flex align-items-center">
+                                        <i t-attf-class="fa {{card.icon}} fs-6 mb-2 me-1" aria-hidden="true"/>
+                                        <h5 t-out="card.title" />
+                                    </div>
+                                    <small class="text-muted ms-2" t-out="card.subtitle" />
                                 </div>
-                            </t>
+                                <div t-foreach="card.buttons or []" t-as="btn" t-key="btn_index" class="d-flex col-2">
+                                    <button t-if="btn.visible and btn.actin" t-on-click="btn.action" t-attf-class="btn rounded-2 btn-sm btn-{{btn.color}} rounded-2" t-esc="btn.label" />
+                                    <BadgeTag t-if="!btn.action" color="btn.colorIndex" text="btn.label" cssClass="'px-3'"/>
+                                </div>
+                            </div>
                         </div>
 
                         <!-- Fields -->

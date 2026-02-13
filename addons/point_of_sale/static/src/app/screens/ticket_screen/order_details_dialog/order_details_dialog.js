@@ -31,7 +31,7 @@ export class OrderDetailsDialog extends Component {
             {
                 title: _t("Order Info"),
                 subtitle: formatDateTime(this.order.date_order),
-                icon: "fa-bookmark",
+                icon: "fa-shopping-bag",
                 fields: this.getOrderFields(),
                 buttons: [
                     {
