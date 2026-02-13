@@ -279,7 +279,7 @@ export class BlockTab extends Component {
                 // Stop marking the elements with mutations as dirty and make
                 // some changes on the page to ease the drag and drop.
                 this.dragState.restoreCallbacks = this.env.editor
-                    .dispatchTo("on_prepare_drag_handlers")
+                    .trigger("on_prepare_drag_handlers")
                     .reverse();
 
                 const category = element.closest(".o_snippets_container").id;

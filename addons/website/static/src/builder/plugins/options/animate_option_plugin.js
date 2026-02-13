@@ -20,7 +20,7 @@ import { EmphasizeAnimatedText } from "./emphasize_animated_text";
  */
 
 /**
- * @typedef {((editingElement: HTMLElement) => Promise<void>)[]} remove_hover_effect_handlers
+ * @typedef {((editingElement: HTMLElement) => Promise<void>)[]} on_hover_animation_mode_cleaned_handlers
  * @typedef {((editingElement: HTMLElement) => Promise<void>)[]} set_hover_effect_handlers
  */
 
@@ -395,7 +395,7 @@ export class SetAnimationModeAction extends BuilderAction {
             // Use getResource instead of this.dependencies as imageHover is not
             // included in translation. This implementation is a hack and could
             // be improved.
-            await this.getResource("remove_hover_effect_handlers")[0](editingElement);
+            await this.getResource("on_hover_animation_mode_cleaned_handlers")[0](editingElement);
         }
 
         const isNextAnimationFadein = this.animationWithFadein.includes(nextAction.value);

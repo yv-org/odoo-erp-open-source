@@ -52,8 +52,8 @@ export class BuilderAction {
         this.getResource = context.getResource;
         /** @type { EditorContext['trigger'] } **/
         this.trigger = context.trigger;
-        /** @type { EditorContext['dispatchTo'] } **/
-        this.dispatchTo = context.dispatchTo;
+        /** @type { EditorContext['triggerAsync'] } **/
+        this.triggerAsync = context.triggerAsync;
         /** @type { EditorContext['delegateTo'] } **/
         this.delegateTo = context.delegateTo;
         /** @type { EditorContext['processThrough'] } **/

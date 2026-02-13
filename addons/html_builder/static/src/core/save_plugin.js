@@ -56,7 +56,7 @@ export class SavePlugin extends Plugin {
     async save({ shouldSkipAfterSaveHandlers = async () => true } = {}) {
         let skipAfterSaveHandlers;
         try {
-            await Promise.all(this.dispatchTo("before_save_handlers"));
+            await Promise.all(this.trigger("before_save_handlers"));
             await this._save();
             skipAfterSaveHandlers = await shouldSkipAfterSaveHandlers();
         } finally {
@@ -100,12 +100,12 @@ export class SavePlugin extends Plugin {
             }
             for (const cleanedEl of cleanedEls) {
                 await Promise.all(
-                    this.dispatchTo("save_element_handlers", cleanedEl).filter(isPromise)
+                    this.trigger("save_element_handlers", cleanedEl).filter(isPromise)
                 );
             }
         });
         // used to track dirty out of the editable scope, like header, footer or wrapwrap
-        const willSaves = this.dispatchTo("save_handlers");
+        const willSaves = this.trigger("save_handlers");
         await Promise.all(saveProms.concat(willSaves));
         this.dependencies.history.reset();
     }

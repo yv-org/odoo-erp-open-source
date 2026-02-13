@@ -100,7 +100,7 @@ export class ClonePlugin extends Plugin {
         }
 
         await Promise.all(
-            this.dispatchTo("on_cloned_handlers", { cloneEl, originalEl: el }).filter(isPromise)
+            this.trigger("on_cloned_handlers", { cloneEl, originalEl: el }).filter(isPromise)
         );
 
         return cloneEl;

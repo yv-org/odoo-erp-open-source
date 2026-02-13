@@ -8,7 +8,7 @@ declare module "plugins" {
     import { AddElementOptionShared } from "@website/builder/plugins/layout_option/add_element_option_plugin";
     import { MenuDataShared } from "@website/builder/plugins/menu_data_plugin";
     import { hover_effect_allowed_predicates } from "@website/builder/plugins/options/animate_option";
-    import { AnimateOptionShared, remove_hover_effect_handlers, set_hover_effect_handlers } from "@website/builder/plugins/options/animate_option_plugin";
+    import { AnimateOptionShared, on_hover_animation_mode_cleaned_handlers, set_hover_effect_handlers } from "@website/builder/plugins/options/animate_option_plugin";
     import { WebsiteBackgroundVideoShared } from "@website/builder/plugins/options/background_option_plugin";
     import { CardImageOptionShared } from "@website/builder/plugins/options/card_image_option_plugin";
     import { ChartOptionShared } from "@website/builder/plugins/options/chart_option_plugin";
@@ -78,7 +78,7 @@ declare module "plugins" {
         get_gallery_items_providers: get_gallery_items_providers;
         mark_translatable_nodes_listeners: mark_translatable_nodes_listeners;
         on_visibility_toggled_handlers: on_visibility_toggled_handlers;
-        remove_hover_effect_handlers: remove_hover_effect_handlers;
+        on_hover_animation_mode_cleaned_handlers: on_hover_animation_mode_cleaned_handlers;
         reorder_items_listeners: reorder_items_listeners;
         set_hover_effect_handlers: set_hover_effect_handlers;
 

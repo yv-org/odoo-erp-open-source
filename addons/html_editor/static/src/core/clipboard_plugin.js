@@ -143,7 +143,7 @@ export class ClipboardPlugin extends Plugin {
 
     onCut(ev) {
         const selection = this.dependencies.selection.getEditableSelection();
-        this.dispatchTo("before_cut_handlers", selection);
+        this.trigger("before_cut_handlers", selection);
         this.onCopy(ev);
         this.dependencies.history.stageSelection();
         this.dependencies.delete.deleteSelection();
@@ -615,7 +615,7 @@ export class ClipboardPlugin extends Plugin {
      */
     onDragStart(ev) {
         const selection = this.dependencies.selection.getEditableSelection();
-        this.dispatchTo("before_drag_handlers", selection);
+        this.trigger("before_drag_handlers", selection);
         this.setSelectionTransferData(ev, "dataTransfer");
     }
     /**

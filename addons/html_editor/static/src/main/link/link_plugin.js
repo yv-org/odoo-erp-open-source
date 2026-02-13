@@ -449,7 +449,7 @@ export class LinkPlugin extends Plugin {
             description: _t("Create an URL."),
             icon: "fa-link",
             run: () => {
-                this.dispatchTo(
+                this.trigger(
                     "before_paste_listeners",
                     this.dependencies.selection.getEditableSelection()
                 );

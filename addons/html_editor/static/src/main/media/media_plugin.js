@@ -228,7 +228,7 @@ export class MediaPlugin extends Plugin {
                     : [selection]
                 : [];
             await Promise.all(
-                this.dispatchTo("on_media_dialog_saved_handlers", elements, {
+                this.trigger("on_media_dialog_saved_handlers", elements, {
                     node: params.node,
                 }).filter(isPromise)
             );

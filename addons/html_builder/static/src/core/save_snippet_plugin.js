@@ -49,7 +49,7 @@ export class SaveSnippetPlugin extends Plugin {
      * @param {Function} callback
      */
     async wrapWithBeforeAfterSaveHandlers(snippetEl, callback) {
-        await Promise.all(this.dispatchTo("before_save_handlers", snippetEl));
+        await Promise.all(this.trigger("before_save_handlers", snippetEl));
         let node;
         try {
             node = callback();

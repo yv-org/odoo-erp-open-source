@@ -364,7 +364,7 @@ export class ImagePlugin extends Plugin {
                 description: _t("Embed the image in the document."),
                 icon: "fa-image",
                 run: () => {
-                    this.dispatchTo(
+                    this.trigger(
                         "before_paste_listeners",
                         this.dependencies.selection.getEditableSelection()
                     );

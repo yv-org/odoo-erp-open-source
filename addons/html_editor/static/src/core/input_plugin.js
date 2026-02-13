@@ -20,6 +20,6 @@ export class InputPlugin extends Plugin {
 
     onInput(ev) {
         this.dependencies.history.addStep({ batchable: ev.inputType === "insertText" });
-        this.dispatchTo("input_listeners", ev);
+        this.trigger("input_listeners", ev);
     }
 }

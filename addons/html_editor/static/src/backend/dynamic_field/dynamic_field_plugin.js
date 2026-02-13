@@ -55,7 +55,7 @@ export class DynamicFieldPlugin extends Plugin {
             }),
         ],
         selectionchange_listeners: withSequence(9, this.onSelectionChanged.bind(this)),
-        dynamic_model_change_handlers: this.updateDynamicModel.bind(this),
+        on_model_change_handlers: this.updateDynamicModel.bind(this),
         normalize_listeners: withSequence(11, this.normalizeQwebPlaceholders.bind(this)),
         clipboard_content_processors: withSequence(11, this.cleanQwebExpressionsForCopy.bind(this)),
         clean_for_save_listeners: withSequence(11, this.cleanQwebExpressionsForSave.bind(this)),
@@ -169,7 +169,7 @@ export class DynamicFieldPlugin extends Plugin {
                             apply: () => {
                                 target.textContent = "";
                                 this.normalizeQwebPlaceholders(target);
-                                this.dispatchTo("dynamic_field_edit_apply_listeners", target);
+                                this.trigger("dynamic_field_edit_apply_listeners", target);
                             },
                             revert: () => {
                                 target.textContent = prevText;

@@ -262,7 +262,7 @@ export class DeletePlugin extends Plugin {
         } else {
             throw new Error("Invalid direction");
         }
-        this.dispatchTo("delete_listeners");
+        this.trigger("delete_listeners");
         this.dependencies.history.addStep({ batchable: true });
     }
 

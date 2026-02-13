@@ -139,7 +139,7 @@ export class ImageHoverPlugin extends Plugin {
                 }
             }
         },
-        remove_hover_effect_handlers: this.removeHoverEffect.bind(this),
+        on_hover_animation_mode_cleaned_handlers: this.removeHoverEffect.bind(this),
         set_hover_effect_handlers: this.setHoverEffect.bind(this),
     };
 
