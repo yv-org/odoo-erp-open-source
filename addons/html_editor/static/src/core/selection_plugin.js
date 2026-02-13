@@ -1,5 +1,6 @@
 import { closestBlock } from "@html_editor/utils/blocks";
 import {
+    getDeepestEditablePosition,
     getDeepestPosition,
     isMediaElement,
     isProtected,
@@ -287,6 +288,7 @@ export class SelectionPlugin extends Plugin {
         const selection = this.getEditableSelection();
         const containerSelector = "#wrap > *, .oe_structure > *, [contenteditable]";
         const container = selection && closestElement(selection.anchorNode, containerSelector);
+<<<<<<< 14ccd1f54e21c07ac68593c8dec7682371f8663c
         const [anchorNode, anchorOffset] = getDeepestPosition(container, 0);
         const [focusNode, focusOffset] = getDeepestPosition(container, nodeSize(container));
         if (
@@ -299,6 +301,13 @@ export class SelectionPlugin extends Plugin {
         ) {
             return;
         }
+||||||| 1fe70dce93a30ba394cdc4a989b9b259f30d5014
+        const [anchorNode, anchorOffset] = getDeepestPosition(container, 0);
+        const [focusNode, focusOffset] = getDeepestPosition(container, nodeSize(container));
+=======
+        const [anchorNode, anchorOffset] = getDeepestEditablePosition(container, 0);
+        const [focusNode, focusOffset] = getDeepestEditablePosition(container, nodeSize(container));
+>>>>>>> 8e17c950930d53e13a9611eae6b87d97dbd40df2
         this.setSelection({ anchorNode, anchorOffset, focusNode, focusOffset });
     }
 
