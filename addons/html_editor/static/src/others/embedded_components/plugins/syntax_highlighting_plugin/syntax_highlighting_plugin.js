@@ -36,7 +36,7 @@ export class SyntaxHighlightingPlugin extends Plugin {
         on_normalize_handlers: (root) => this.addCodeBlocks(root, true),
         on_post_undo_handlers: () => this.addCodeBlocks(this.editable, true),
         on_post_redo_handlers: () => this.addCodeBlocks(this.editable, true),
-        on_clean_for_save_handlers: withSequence(0, ({ root }) => this.cleanForSave(root)),
+        clean_for_save_processors: withSequence(0, ({ root }) => this.cleanForSave(root)),
         on_before_set_tag_handlers: (el, newTagName, cursors) => {
             if (newTagName.toLowerCase() === "pre") {
                 // Remove invisible whitespace that would become visible in a `<pre>` element.

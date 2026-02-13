@@ -142,7 +142,7 @@ export class BuilderOptionsPlugin extends Plugin {
         on_step_added_handlers: this.onStepAdded.bind(this),
         on_post_undo_handlers: (revertedStep) => this.restoreContainers(revertedStep, "undo"),
         on_post_redo_handlers: (revertedStep) => this.restoreContainers(revertedStep, "redo"),
-        on_clean_for_save_handlers: this.cleanForSave.bind(this),
+        clean_for_save_processors: this.cleanForSave.bind(this),
         on_start_edition_handlers: () => {
             if (this.config.initialTarget) {
                 const el = this.editable.querySelector(this.config.initialTarget);

@@ -20,7 +20,7 @@ export class CarouselSlidesOptionPlugin extends Plugin {
             MakeSlideClickableAction,
             SetSlideAnchorUrlAction,
         },
-        on_clean_for_save_handlers: this.cleanForSave.bind(this),
+        clean_for_save_processors: this.cleanForSave.bind(this),
         legit_empty_link_predicates: (linkEl) => {
             if (linkEl.matches(".carousel-item a.slide-link")) {
                 return true;

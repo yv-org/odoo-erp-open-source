@@ -57,7 +57,7 @@ class MassMailingSocialMediaOptionPlugin extends Plugin {
             ".s_social_media a > i",
             ".s_social_media .s_social_media_title",
         ],
-        on_clean_for_save_handlers: this.cleanForSave.bind(this),
+        clean_for_save_processors: this.cleanForSave.bind(this),
         on_normalize_handlers: this.normalize.bind(this),
         replace_media_dialog_params_processors: this.applyIconsMediaDialogParams.bind(this),
     };

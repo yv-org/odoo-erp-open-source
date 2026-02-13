@@ -1,5 +1,5 @@
 declare module "plugins" {
-    import { on_clean_for_save_handlers, on_normalize_handlers, on_start_edition_handlers } from "@html_editor/editor";
+    import { clean_for_save_processors, on_normalize_handlers, on_start_edition_handlers } from "@html_editor/editor";
     import { Plugin } from "@html_editor/plugin";
     import { ResourceWithSequence } from "@html_editor/utils/resource";
 
@@ -138,7 +138,7 @@ declare module "plugins" {
         on_before_paste_handlers: on_before_paste_handlers;
         on_before_split_block_handlers: on_before_split_block_handlers;
         on_before_set_tag_handlers: on_before_set_tag_handlers;
-        on_clean_for_save_handlers: on_clean_for_save_handlers;
+        clean_for_save_processors: clean_for_save_processors;
         on_create_link_handlers: on_create_link_handlers;
         on_content_updated_handlers: on_content_updated_handlers;
         on_delete_handlers: on_delete_handlers;

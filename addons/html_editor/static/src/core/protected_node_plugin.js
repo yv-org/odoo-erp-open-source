@@ -19,7 +19,7 @@ export class ProtectedNodePlugin extends Plugin {
     /** @type {import("plugins").EditorResources} */
     resources = {
         /** Handlers */
-        on_clean_for_save_handlers: ({ root }) => this.cleanForSave(root),
+        clean_for_save_processors: ({ root }) => this.cleanForSave(root),
         on_normalize_handlers: withSequence(0, this.normalize.bind(this)),
         on_before_filter_mutation_record_handlers: this.beforeFilteringMutationRecords.bind(this),
 

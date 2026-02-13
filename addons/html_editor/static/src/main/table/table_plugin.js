@@ -123,7 +123,7 @@ export class TablePlugin extends Plugin {
         /** Handlers */
         on_selectionchange_handlers: this.updateSelectionTable.bind(this),
         clipboard_content_processors: this.processContentForClipboard.bind(this),
-        on_clean_for_save_handlers: ({ root }) => this.deselectTable(root),
+        clean_for_save_processors: ({ root }) => this.deselectTable(root),
         on_before_line_break_handlers: this.resetTableSelection.bind(this),
         on_before_split_block_handlers: this.resetTableSelection.bind(this),
 

@@ -62,7 +62,7 @@ export class AnimateOptionPlugin extends Plugin {
             SetAnimationEffectAction,
         },
         on_normalize_handlers: this.normalize.bind(this),
-        on_clean_for_save_handlers: this.cleanForSave.bind(this),
+        clean_for_save_processors: this.cleanForSave.bind(this),
         splittable_node_predicates: (node) => {
             if (node.classList?.contains("o_animated_text")) {
                 return false;

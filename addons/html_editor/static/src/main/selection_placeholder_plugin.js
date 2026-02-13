@@ -26,7 +26,7 @@ export class SelectionPlaceholderPlugin extends Plugin {
         on_normalize_handlers: withSequence(100, this.updatePlaceholders.bind(this)),
         on_step_added_handlers: this.updatePlaceholders.bind(this),
         on_selectionchange_handlers: (selectionData) => this.onSelectionChange(selectionData),
-        on_clean_for_save_handlers: withSequence(0, ({ root }) => {
+        clean_for_save_processors: withSequence(0, ({ root }) => {
             for (const placeholder of root.querySelectorAll(PLACEHOLDER_SELECTOR)) {
                 placeholder.remove();
             }

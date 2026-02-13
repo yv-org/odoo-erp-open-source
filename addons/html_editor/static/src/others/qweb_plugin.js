@@ -39,7 +39,7 @@ export class QWebPlugin extends Plugin {
     resources = {
         /** Handlers */
         on_selectionchange_handlers: withSequence(8, this.onSelectionChange.bind(this)),
-        on_clean_for_save_handlers: ({ root }) => {
+        clean_for_save_processors: ({ root }) => {
             this.clearDataAttributes(root);
             for (const element of root.querySelectorAll(PROTECTED_QWEB_SELECTOR)) {
                 element.removeAttribute("contenteditable");

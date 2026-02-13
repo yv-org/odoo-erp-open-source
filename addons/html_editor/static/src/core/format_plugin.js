@@ -184,7 +184,7 @@ export class FormatPlugin extends Plugin {
         ],
         /** Handlers */
         on_beforeinput_handlers: withSequence(20, this.onBeforeInput.bind(this)),
-        on_clean_for_save_handlers: this.cleanForSave.bind(this),
+        clean_for_save_processors: this.cleanForSave.bind(this),
         on_normalize_handlers: this.normalize.bind(this),
         on_selectionchange_handlers: this.removeEmptyInlineElement.bind(this),
         on_before_set_tag_handlers: this.removeFontSizeFormat.bind(this),

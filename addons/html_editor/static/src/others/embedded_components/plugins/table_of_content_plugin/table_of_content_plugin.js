@@ -36,7 +36,7 @@ export class TableOfContentPlugin extends Plugin {
         on_step_added_handlers: ({ stepCommonAncestor }) =>
             this.delayedUpdateTableOfContents(stepCommonAncestor),
         on_external_step_added_handlers: this.delayedUpdateTableOfContents.bind(this, this.editable),
-        on_clean_for_save_handlers: this.cleanForSave.bind(this),
+        clean_for_save_processors: this.cleanForSave.bind(this),
         on_mount_component_handlers: this.setupNewToc.bind(this),
 
         system_classes: ["o_embedded_toc_header_highlight"],

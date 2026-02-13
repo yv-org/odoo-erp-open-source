@@ -56,7 +56,7 @@ import { isMobileOS } from "@web/core/browser/feature_detection";
  */
 
 /**
- * @typedef {((arg: {root: EditorContext["editable"]}) => void)[]} on_clean_for_save_handlers
+ * @typedef {((arg: {root: EditorContext["editable"]}) => void)[]} clean_for_save_processors
  * @typedef {(() => void)[]} on_start_edition_handlers
  */
 
@@ -424,7 +424,7 @@ export class Editor {
 
     getElContent() {
         const el = this.editable.cloneNode(true);
-        this.trigger("on_clean_for_save_handlers", { root: el });
+        this.processThrough("clean_for_save_processors", { root: el });
         return el;
     }
 

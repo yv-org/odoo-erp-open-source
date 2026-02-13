@@ -39,7 +39,7 @@ export class BaseContainerPlugin extends Plugin {
     static dependencies = ["selection"];
     /** @type {import("plugins").EditorResources} */
     resources = {
-        on_clean_for_save_handlers: this.cleanForSave.bind(this),
+        clean_for_save_processors: this.cleanForSave.bind(this),
         // `baseContainer` normalization should occur after every other normalization
         // because a `div` may only have the baseContainer identity if it does not
         // already have another incompatible identity given by another plugin.

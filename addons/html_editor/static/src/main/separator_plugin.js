@@ -52,7 +52,7 @@ export class SeparatorPlugin extends Plugin {
         on_selectionchange_handlers: this.handleSelectionInHr.bind(this),
         on_deselect_custom_selected_nodes_handlers: this.deselectHR.bind(this),
         on_clean_handlers: this.deselectHR.bind(this),
-        on_clean_for_save_handlers: ({ root }) => {
+        clean_for_save_processors: ({ root }) => {
             this.deselectHR(root);
         },
     };

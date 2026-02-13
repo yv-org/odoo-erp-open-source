@@ -43,7 +43,7 @@ export class CaptionPlugin extends Plugin {
                 isActive: () => this.hasImageCaption(this.dependencies.image.getTargetedImage()),
             },
         ],
-        on_clean_for_save_handlers: this.cleanForSave.bind(this),
+        clean_for_save_processors: this.cleanForSave.bind(this),
         on_mount_component_handlers: this.setupNewCaption.bind(this),
         on_delete_handlers: this.afterDelete.bind(this),
         on_before_cut_handlers: this.expandSelectionToCaption.bind(this),

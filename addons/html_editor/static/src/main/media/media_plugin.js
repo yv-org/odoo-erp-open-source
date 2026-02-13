@@ -85,7 +85,7 @@ export class MediaPlugin extends Plugin {
         closest_savable_providers: withSequence(20, (el) => this.editable),
 
         /** Handlers */
-        on_clean_for_save_handlers: ({ root }) => this.cleanForSave(root),
+        clean_for_save_processors: ({ root }) => this.cleanForSave(root),
         on_normalize_handlers: this.normalizeMedia.bind(this),
         on_selectionchange_handlers: this.selectAroundIcon.bind(this),
 
