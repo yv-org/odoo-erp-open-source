@@ -459,11 +459,11 @@ export const saleOrderLineProductField = {
         };
     },
     fieldDependencies: [
+        ...(productLabelSectionAndNoteField.fieldDependencies || []),
         { name: 'is_configurable_product', type: 'boolean' },
         { name: 'product_type', type: 'selection' },
         { name: 'service_tracking', type: 'selection' },
         { name: 'product_template_attribute_value_ids', type: 'many2many' },
-        { name: 'translated_product_name', type: 'char' },
     ],
 };
 
