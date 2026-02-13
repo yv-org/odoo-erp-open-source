@@ -4,6 +4,7 @@ import { useAutofocus } from "@web/core/utils/hooks";
 import { Dropdown } from "@web/core/dropdown/dropdown";
 import { DropdownItem } from "@web/core/dropdown/dropdown_item";
 import { _t } from "@web/core/l10n/translation";
+import { useDebounced } from "@web/core/utils/timing";
 
 /**
  * @typedef {Object} SearchFilter
@@ -38,6 +39,7 @@ export class SearchMessageInput extends Component {
             },
             { capture: true }
         );
+        this.debouncedSearch = useDebounced(this.search, 250);
     }
 
     search() {
@@ -46,11 +48,13 @@ export class SearchMessageInput extends Component {
         this.state.searchedTerm = this.state.searchTerm;
     }
 
-    clear() {
+    clear(options = { close: true }) {
         this.state.searchTerm = "";
         this.state.searchedTerm = this.state.searchTerm;
         this.props.messageSearch.clear();
-        this.props.closeSearch?.();
+        if (options.close) {
+            this.props.closeSearch?.();
+        }
     }
 
     onClickClearSearch() {
@@ -59,15 +63,11 @@ export class SearchMessageInput extends Component {
         this.props.messageSearch.clear();
     }
 
-    onKeydownSearch(ev) {
-        if (ev.key !== "Enter") {
-            return;
-        }
+    onInputSearch(ev) {
         if (!this.state.searchTerm) {
-            this.clear();
-        } else {
-            this.search();
+            return this.clear({ close: false });
         }
+        this.debouncedSearch();
     }
 
     /** @param {SearchFilter} searchFilter */
