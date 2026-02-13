@@ -292,4 +292,38 @@ export class ChartOption extends BaseOptionComponent {
                 .classList.remove("visually-hidden-focusable");
         }
     }
+
+    onPasteValues(ev) {
+        ev.preventDefault();
+
+        const clipText = (ev.clipboardData || window.clipboardData).getData("text");
+        const clipRows = clipText.split("\n");
+        for (let i = 0; i < clipRows.length; i++) {
+            clipRows[i] = clipRows[i].split("\t");
+        }
+
+        let tdEl = ev.target.closest("td");
+        let trEl = tdEl.parentElement;
+
+        const tdEls = trEl.querySelectorAll(":scope > td");
+        const col = [...tdEls].indexOf(tdEl);
+        const trEls = trEl.parentElement.querySelectorAll(":scope > tr");
+        const row = [...trEls].indexOf(trEl);
+
+        const cols = tdEls.length - 1;
+        const rows = trEls.length - 1;
+
+        for (let i = 0; i < clipRows.length && i + row < rows; i++) {
+            for (let j = 0; j < clipRows[i].length && j + col < cols; j++) {
+                const value = parseInt(clipRows[i][j]);
+                const inputEl = tdEl.querySelector("input");
+                inputEl.value = value;
+                const changeEv = new Event("change", { value: value });
+                inputEl.dispatchEvent(changeEv);
+                tdEl = tdEl.nextElementSibling;
+            }
+            trEl = trEl.nextElementSibling;
+            tdEl = [...trEl.querySelectorAll(":scope > td")].at(col);
+        }
+    }
 }
