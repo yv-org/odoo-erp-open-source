@@ -199,7 +199,7 @@ class SaleOrderLine(models.Model):
                 qty = 0.0
                 outgoing_moves, incoming_moves = line._get_outgoing_incoming_moves()
                 for move in outgoing_moves:
-                     if move.state not in self.env.context.get('delivered_states', {'done'}):
+                    if move.state != 'done':
                         continue
                     qty += move.uom_id._compute_quantity(move.quantity, line.product_uom_id, rounding_method='HALF-UP')
                 for move in incoming_moves:

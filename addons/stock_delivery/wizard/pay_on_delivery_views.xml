@@ -6,10 +6,13 @@
         <field name="model">pay.on.delivery</field>
         <field name="arch" type="xml">
             <form string="Pay on Delivery">
-                A payment of <field name="amount_on_delivery"/> must be collected.
+                A payment of <field name="amount_on_delivery" widget="monetary"/> must be
+                collected<t invisible="picking_ids.length == 1">
+                    for the delivery of <field name="next_picking_id"/>
+                </t>.
                 <footer>
                     <button
-                        name="action_confirm_payment_and_validate_pickings"
+                        name="action_confirm_next_payment_and_validate_pickings"
                         type="object"
                         string="Confirm Payment"
                         class="btn btn-primary"

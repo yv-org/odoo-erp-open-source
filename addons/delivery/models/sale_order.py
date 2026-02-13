@@ -23,7 +23,7 @@ class SaleOrder(models.Model):
         compute='_compute_pending_delivery_transaction_ids',
         compute_sudo=True,
     )
-    amount_on_delivery = fields.Monetary(compute='_compute_amount_on_delivery', compute_sudo=True)
+    amount_on_delivery = fields.Monetary(compute='_compute_amount_on_delivery')
 
     def _compute_partner_shipping_id(self):
         """ Override to reset the delivery address when a pickup location was selected. """
@@ -50,22 +50,28 @@ class SaleOrder(models.Model):
     @api.depends('transaction_ids')
     def _compute_pending_delivery_transaction_ids(self):
         pms_at_delivery = self.env['payment.method']._get_payment_method_at_delivery_codes()
-        domain = Domain([
-            ('payment_method_id.code', 'in', pms_at_delivery),
-            ('state', '=', 'pending'),
-        ])
-
+        pending_delivery_tx = self.transaction_ids.filtered_domain(
+            Domain([('payment_method_id.code', 'in', pms_at_delivery), ('state', '=', 'pending')])
+        )
         for order in self:
-            order.pending_delivery_transaction_ids = order.transaction_ids.filtered_domain(domain)
+            order.pending_delivery_transaction_ids = order.transaction_ids & pending_delivery_tx
 
-    @api.depends('pending_delivery_transaction_ids')
-    @api.depends_context('delivered_states')
+    @api.depends('order_line', 'amount_paid')  # TODO: figure out the correct dependencies
     def _compute_amount_on_delivery(self):
-        qty_delivered_by_line = self.order_line._prepare_qty_delivered()
+        deliverable_lines = self._get_deliverable_lines()
+        qty_delivered_by_line = deliverable_lines._prepare_qty_delivered()
         for order in self:
-            order.amount_on_delivery = sum(
-                qty_delivered_by_line.get(line, 0) / line.product_uom_qty * line.price_total
-                for line in order.order_line
+            unpaid_base_amount = order._get_undeliverable_amount_total() - order.amount_paid
+
+            order.amount_on_delivery = max(
+                unpaid_base_amount
+                + sum(
+                    qty_delivered_by_line.get(line, line.product_uom_qty)
+                    / line.product_uom_qty
+                    * line.price_total
+                    for line in order.order_line & deliverable_lines
+                ),
+                0,
             )
 
     @api.onchange('order_line', 'partner_id', 'partner_shipping_id')
@@ -232,26 +238,14 @@ class SaleOrder(models.Model):
         :return: An action dict to display a notification of confirmation.
         :rtype: dict
         """
-        last_txs = self.env['payment.transaction']
-        for order in self:
-            if not (last_tx := order.pending_delivery_transaction_ids._get_last()):
-                raise UserError(self.env._("No pending transaction found."))
-
-            last_txs |= last_tx
-            if other_txs := order.pending_delivery_transaction_ids - last_tx:
-                other_txs._set_canceled(
-                    state_message=order.env._(
-                        "Canceled in favor of transaction %(last_tx)s", last_tx=last_tx.display_name
-                    )
-                )
-
-        last_txs._set_done()
-        self.pending_delivery_transaction_ids._post_process()
+        delivered_txs = (
+            self.pending_delivery_transaction_ids._confirm_payment_on_delivery_and_post_process()
+        )
         # `pending_delivery_transaction_ids` depends on `transaction_ids` which haven't changed just
-        # because we post_process them. Therefore, we force the recomputation on the next access.
+        # because we post processed them.
         self.invalidate_recordset(('pending_delivery_transaction_ids',), flush=False)
         if message:
-            last_txs._log_message_on_linked_documents(message)
+            delivered_txs._log_message_on_linked_documents(message)
 
         return {
             'type': 'ir.actions.client',
@@ -311,9 +305,27 @@ class SaleOrder(models.Model):
     def _get_estimated_weight(self):
         self.ensure_one()
         weight = 0.0
-        for order_line in self.order_line.filtered(lambda l: l.product_id.type == 'consu' and not l.is_delivery and not l.display_type and l.product_uom_qty > 0):
+        for order_line in self._get_deliverable_lines():
             weight += order_line.product_qty * order_line.product_id.weight
         return weight
+
+    def _get_deliverable_lines(self):
+        return self.order_line.filtered_domain(self._get_deliverable_lines_domain())
+
+    @api.model
+    def _get_deliverable_lines_domain(self):
+        return Domain([
+            ('product_id.type', '=', 'consu'),
+            ('is_delivery', '=', False),
+            ('display_type', '=', False),
+            ('product_uom_qty', '>', 0),
+        ])
+
+    def _get_undeliverable_amount_total(self):
+        return sum(
+            line.price_total
+            for line in self.order_line.filtered_domain(~self._get_deliverable_lines_domain())
+        )
 
     def _update_order_line_info(self, product_id, quantity, **kwargs):
         """ Override of `sale` to recompute the delivery prices.
