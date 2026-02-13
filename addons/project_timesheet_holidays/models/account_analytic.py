@@ -14,6 +14,9 @@ class AccountAnalyticLine(models.Model):
 
     _timeoff_timesheet_idx = models.Index('(task_id) WHERE (global_leave_id IS NOT NULL OR holiday_id IS NOT NULL) AND project_id IS NOT NULL')
 
+    def _is_readonly(self):
+        return super()._is_readonly() or self.holiday_id or self.global_leave_id
+
     def _get_redirect_action(self):
         leave_form_view_id = self.env.ref('hr_holidays.hr_leave_view_form').id
         action_data = {
@@ -40,6 +43,8 @@ class AccountAnalyticLine(models.Model):
             raise RedirectWarning(error_message, action, _('View Time Off'))
 
     def _check_can_write(self, values):
+        if not self.env.su and self.global_leave_id:
+            raise UserError(_('You cannot modify timesheets that are linked to global time off.'))
         if not self.env.su and self.holiday_id:
             raise UserError(_('You cannot modify timesheets that are linked to time off requests. Please use the Time Off application to modify your time off requests instead.'))
         return super()._check_can_write(values)
