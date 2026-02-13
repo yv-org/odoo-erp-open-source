@@ -47,6 +47,12 @@ class Website(models.Model):
         except ValueError:
             return False
 
+    def _default_rating_mail_template(self):
+        try:
+            return self.env.ref('website_sale.mail_template_sale_order_rating')
+        except ValueError:
+            return False
+
     def _default_confirmation_email_template(self):
         template_id = self.env['ir.config_parameter'].sudo().get_int(
             'sale.default_confirmation_template'
@@ -115,6 +121,17 @@ class Website(models.Model):
         string="Time when the 'Send abandoned cart email' feature was activated.",
         compute='_compute_send_abandoned_cart_email_activation_time',
         store=True,
+    )
+    send_order_rating_emails = fields.Boolean(string="Request ratings", default=False)
+    rating_email_delay = fields.Integer(
+        string="Days After Order to Send Rating Email",
+        default=5.0,
+    )
+    rating_email_template_id = fields.Many2one(
+        string="Email",
+        comodel_name='mail.template',
+        domain=[('model', '=', 'sale.order')],
+        default=_default_rating_mail_template,
     )
     shop_page_container = fields.Selection(
         selection=[

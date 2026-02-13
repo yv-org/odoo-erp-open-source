@@ -1,7 +1,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 import random
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from dateutil.relativedelta import relativedelta
 
@@ -50,6 +50,7 @@ class SaleOrder(models.Model):
     is_unfulfilled = fields.Boolean(
         string="Unfulfilled Orders", search='_search_is_unfulfilled', store=False
     )
+    is_rating_email_sent = fields.Boolean(string="Rating email already sent")
 
     #=== COMPUTE METHODS ===#
 
@@ -871,6 +872,26 @@ class SaleOrder(models.Model):
             ('website_published', '=', True),
             *self.env['delivery.carrier']._check_company_domain(self.company_id),
         ]).filtered(lambda carrier: carrier._is_available_for_order(self))
+
+    @api.model
+    def _cron_send_order_rating_emails(self):
+        """Send rating request emails to customers a few days after order."""
+        websites = self.env['website'].search([('send_order_rating_emails', '=', True)])
+        for website in websites:
+            days = max(0, website.rating_email_delay)
+            date_limit = fields.Datetime.now() - timedelta(days=days)
+            rating_orders = self.search([
+                ('state', '=', 'sale'),
+                ('date_order', '<=', date_limit.replace(hour=23, minute=59, second=59)),
+                ('website_id', '=', website.id),
+                ('is_rating_email_sent', '=', False),
+            ])
+            self.env['ir.cron']._commit_progress(remaining=len(rating_orders))
+            if mail_template := website.rating_email_template_id:
+                for order in rating_orders:
+                    mail_template.send_mail(order.id)
+                    order.is_rating_email_sent = True
+                    self.env['ir.cron']._commit_progress(processed=1)
 
     #=== TOOLING ===#
 
