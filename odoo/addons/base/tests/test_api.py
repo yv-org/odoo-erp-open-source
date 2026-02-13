@@ -421,8 +421,7 @@ class TestAPI(SavepointCaseWithUserDemo):
             result = partners.browse()
             for partner in children:
                 result += partner
-            main_size = ((main_size + 1) * 7)  # FIXME should not grow this much
-            self.assertEqual(len(list(result._prefetch_ids)), main_size)
+            self.assertEqual(len(list(result._prefetch_ids)), main_size + 7)
             # country of first child (harder case)
             result = partners.country_id.browse()
             for partner in partners[:11]:
