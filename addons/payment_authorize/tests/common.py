@@ -15,6 +15,7 @@ class AuthorizeCommon(PaymentCommon):
             'authorize_login': 'dummy',
             'authorize_transaction_key': 'dummy',
             'authorize_signature_key': '00000000',
+            'authorize_webhook_id': 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
             'available_currency_ids': [Command.set(cls.currency_usd.ids)]
         })
 
@@ -36,7 +37,5 @@ class AuthorizeCommon(PaymentCommon):
                 'entityName': 'transaction',
                 'id': cls.trans_id,
                 'invoiceNumber': cls.reference,
-                'transactionType': 'authCaptureTransaction',
-                'responseReasonDescription': 'This transaction has been approved.',
             },
         }

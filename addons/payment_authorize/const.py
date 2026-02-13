@@ -14,9 +14,10 @@ DEFAULT_PAYMENT_METHOD_CODES = {
 
 # Mapping of payment method codes to Authorize codes.
 PAYMENT_METHODS_MAPPING = {
+    'ach_direct_debit': 'echeck',
     'amex': 'americanexpress',
     'diners': 'dinersclub',
-    'card': 'creditcard'
+    'card': 'creditcard',
 }
 
 # Mapping of payment status on Authorize side to transaction statuses.
@@ -28,22 +29,12 @@ TRANSACTION_STATUS_MAPPING = {
     'refunded': ['refundPendingSettlement', 'refundSettledSuccessfully'],
 }
 
-# Mapping of Authorize.Net transaction types to internal types.
-TRANSACTION_TYPE_MAPPING = {
-    'authCaptureTransaction': 'auth_capture',
-    'authOnlyTransaction': 'auth_only',
-    'captureOnlyTransaction': 'capture',
-    'priorAuthCaptureTransaction': 'prior_auth_capture',
-    'refundTransaction': 'refund',
-    'voidTransaction': 'void',
+# Mapping of webhook event types to internal transaction types.
+WEBHOOK_EVENT_TYPE_MAPPING = {
+    'net.authorize.payment.authcapture.created': 'auth_capture',
+    'net.authorize.payment.authorization.created': 'auth_only',
+    'net.authorize.payment.capture.created': 'prior_auth_capture',
+    'net.authorize.payment.priorAuthCapture.created': 'prior_auth_capture',
+    'net.authorize.payment.refund.created': 'refund',
+    'net.authorize.payment.void.created': 'void',
 }
-
-# Events which are handled by the webhook.
-HANDLED_WEBHOOK_EVENTS = [
-    'net.authorize.payment.authcapture.created',
-    'net.authorize.payment.authorization.created',
-    'net.authorize.payment.capture.created',
-    'net.authorize.payment.priorAuthCapture.created',
-    'net.authorize.payment.refund.created',
-    'net.authorize.payment.void.created',
-]

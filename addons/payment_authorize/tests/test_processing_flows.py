@@ -27,6 +27,9 @@ class TestProcessingFlows(AuthorizeCommon, PaymentHttpCommon):
         with patch(
             'odoo.addons.payment_authorize.controllers.main.AuthorizeController._verify_signature'
         ), patch(
+            'odoo.addons.payment_authorize.controllers.main.AuthorizeAPI.get_transaction_details',
+            return_value={'transaction': {'responseCode': 1, 'transId': self.trans_id, 'payment': {'creditCard': {'cardType': 'Visa'}}}},
+        ), patch(
             'odoo.addons.payment.models.payment_transaction.PaymentTransaction._process'
         ) as process_mock:
             self._make_json_request(url, data=self.webhook_authcapture_data)
@@ -41,6 +44,9 @@ class TestProcessingFlows(AuthorizeCommon, PaymentHttpCommon):
         with patch(
             'odoo.addons.payment_authorize.controllers.main.AuthorizeController._verify_signature'
         ) as signature_check_mock, patch(
+            'odoo.addons.payment_authorize.controllers.main.AuthorizeAPI.get_transaction_details',
+            return_value={'transaction': {'responseCode': 1, 'transId': self.trans_id, 'payment': {'creditCard': {'cardType': 'Visa'}}}},
+        ), patch(
             'odoo.addons.payment.models.payment_transaction.PaymentTransaction._process'
         ):
             self._make_json_request(url, data=self.webhook_authcapture_data)

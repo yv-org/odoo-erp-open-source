@@ -13,6 +13,7 @@ from odoo.http import request
 from odoo.addons.payment import utils as payment_utils
 from odoo.addons.payment.logging import get_payment_logger
 from odoo.addons.payment_authorize import const
+from odoo.addons.payment_authorize.models.authorize_request import AuthorizeAPI
 
 
 _logger = get_payment_logger(__name__)
@@ -59,24 +60,33 @@ class AuthorizeController(http.Controller):
         _logger.info(
             "Notification received from Authorize.Net with data:\n%s", pprint.pformat(data)
         )
-        if data.get('eventType') in const.HANDLED_WEBHOOK_EVENTS:
+        event_type = data.get('eventType')
+        if event_type in const.WEBHOOK_EVENT_TYPE_MAPPING:
             tx_sudo = request.env['payment.transaction'].sudo()._search_by_reference(
                 'authorize', data
             )
-            if tx_sudo:
+            if tx_sudo and data.get('webhookId') == tx_sudo.provider_id.authorize_webhook_id:
                 signature_header = request.httprequest.headers.get('X-ANET-Signature')
                 signature = signature_header and signature_header.split('=', 1)[1].upper()
                 self._verify_signature(signature, request.httprequest.get_data(), tx_sudo)
-                # Convert webhook payload to response format.
                 payload = data.get('payload', {})
+                # Get transaction details from Authorize.Net.
+                authorize_api = AuthorizeAPI(tx_sudo.provider_id)
+                tx_details = authorize_api.get_transaction_details(payload.get('id'))
+                transaction = tx_details.get('transaction', {})
+                payment_info = transaction.get('payment', {})
+                if 'creditCard' in payment_info:
+                    account_type = payment_info['creditCard'].get('cardType', '')
+                elif 'bankAccount' in payment_info:
+                    account_type = 'eCheck'
+                else:
+                    account_type = ''
                 payment_data = {
                     'response': {
-                        'x_response_code': str(payload.get('responseCode')),
-                        'x_trans_id': payload.get('id'),
-                        'x_type': const.TRANSACTION_TYPE_MAPPING.get(
-                            payload.get('transactionType'), 'auth_capture'
-                        ),
-                        'payment_method_code': payload.get('accountType', ''),
+                        'x_response_code': str(transaction.get('responseCode')),
+                        'x_trans_id': transaction.get('transId'),
+                        'x_type': const.WEBHOOK_EVENT_TYPE_MAPPING[event_type],
+                        'payment_method_code': account_type,
                     }
                 }
                 tx_sudo._process('authorize', payment_data)

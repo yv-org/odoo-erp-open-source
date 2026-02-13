@@ -48,7 +48,6 @@ class PaymentProvider(models.Model):
         string="Webhook ID",
         help="The ID of the webhook created in Authorize.Net.",
         copy=False,
-        readonly=True,
         groups='base.group_system',
     )
 
@@ -129,7 +128,7 @@ class PaymentProvider(models.Model):
         response = self._send_api_request('POST', '/rest/v1/webhooks', json={
             'name': 'Odoo webhook',
             'url': webhook_url,
-            'eventTypes': const.HANDLED_WEBHOOK_EVENTS,
+            'eventTypes': list(const.WEBHOOK_EVENT_TYPE_MAPPING),
             'status': 'active',
         })
         if webhook_id := response.get('webhookId'):
