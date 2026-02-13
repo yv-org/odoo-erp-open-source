@@ -88,6 +88,8 @@ class PaymentPortal(payment_portal.PaymentPortal):
             'partner_id': tx_sudo.partner_id.id,
             **dict(filter(lambda item: item[1], details.items())),
         }
+        if kwargs.get('donation_comment'):
+            combined_fields.update({'Donation Comment': kwargs.get('donation_comment')})
         for key, value in combined_fields.items():
             field = tx_fields.get(key)
             label = field.string if field else key

@@ -109,8 +109,14 @@ patch(PaymentForm.prototype, {
                 const fieldEl = donationFormEl.querySelector(
                     `.s_website_form_input:is([id="${id}"], [name="${id}"])`
                 );
-                const isInvalid =
-                    !fieldEl.value.trim() || (id === "email" && !fieldEl.checkValidity());
+                let isInvalid;
+                if (fieldEl.type === "radio" || fieldEl.type === "checkbox") {
+                    const checkedEl = donationFormEl.querySelector(`[name="${id}"]:checked`);
+                    isInvalid = !checkedEl || !checkedEl.value.trim();
+                } else {
+                    isInvalid =
+                        !fieldEl.value.trim() || (id === "email" && !fieldEl.checkValidity());
+                }
                 fieldEl.classList.toggle("is-invalid", isInvalid);
                 if (isInvalid && !firstInvalidFieldEl) {
                     firstInvalidFieldEl = fieldEl;
@@ -150,21 +156,46 @@ patch(PaymentForm.prototype, {
             const formData = new FormData(formEl);
             const partnerDetails = {};
             formData.forEach((value, key) => {
-                const fieldEl = formEl.querySelector(`[name="${CSS.escape(key)}"]`);
-                const modelRequiredFieldEl = fieldEl.closest(".s_website_form_model_required");
-                if (fieldEl) {
-                    const targetKey = modelRequiredFieldEl ? fieldEl.id : key;
-                    partnerDetails[targetKey] = partnerDetails[targetKey]
-                        ? [].concat(partnerDetails[targetKey], value)
-                        : value;
+                // Retrieve all form elements that share the same name attribute
+                // This is necessary for handling cases where multiple inputs
+                // exist for a single key (e.g., checkbox groups).
+                const fieldEls = formEl.querySelectorAll(`[name="${CSS.escape(key)}"]`);
+                const fieldEl = [...fieldEls].find((el) => el.value == value);
+
+                const fieldWrapperEl = fieldEl.closest(".s_website_form_field");
+                const labelText = fieldWrapperEl
+                    .querySelector(".s_website_form_label_content")
+                    ?.innerText.trim();
+                // Check whether the field belongs to a required model wrapper.
+                // If it does, we need to use the element ID as the key to match
+                // the field name with the transaction field. Otherwise, we can
+                // use the form field name as the key.
+                const modelRequiredEl = fieldEl.closest(".s_website_form_model_required");
+                const targetKey = modelRequiredEl ? fieldEl.id : labelText || key;
+
+                if (!modelRequiredEl) {
+                    // Since the form uses a separate model, the existing fields
+                    // don’t match the element IDs. To handle this, we need to
+                    // check whether the field is a select or a checkbox so we
+                    // can retrieve the correct value to display in the logs.
+                    if (fieldEl.tagName === "SELECT") {
+                        value = fieldEl.options[fieldEl.selectedIndex]?.text.trim();
+                    } else if (
+                        (fieldEl.type === "checkbox" || fieldEl.type === "radio") &&
+                        fieldEls.length > 1
+                    ) {
+                        value = formEl
+                            .querySelector(`label[for="${fieldEl.id}"]`)
+                            ?.innerText.trim();
+                    }
                 }
+                partnerDetails[targetKey] = partnerDetails[targetKey]
+                    ? [].concat(partnerDetails[targetKey], value)
+                    : value;
             });
             return partnerDetails;
         };
         const partnerDetails = getFormData("#o_donation_field_form");
-        if (this.el.querySelector("#donation_comment")?.value) {
-            partnerDetails["Donation comment"] = this.el.querySelector("#donation_comment").value;
-        }
 
         return document.querySelector('.o_donation_payment_form')
             ? {
