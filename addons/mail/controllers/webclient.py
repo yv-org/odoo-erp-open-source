@@ -3,6 +3,7 @@
 from collections import defaultdict
 
 from odoo import http
+from odoo.fields import Command
 from odoo.http import request
 from odoo.addons.mail.controllers.thread import ThreadController
 from odoo.addons.mail.tools.discuss import add_guest_to_context, Store
@@ -121,6 +122,24 @@ class WebclientController(ThreadController):
             if lost:
                 lost.sudo().unlink()  # no unlink right except admin, ok to remove as lost anyway
             store.add(valid.mail_message_id, "_store_notification_fields")
+        bookmark_messages = request.env["mail.message"]
+        if name in ["add_bookmark", "remove_bookmark"]:
+            if message := self._get_message_with_access(params, mode="read"):
+                command = Command.link if name == "add_bookmark" else Command.unlink
+                # sudo: mail.message - users can bookmark messages they can read
+                message.sudo().bookmarked_partner_ids = [command(request.env.user.partner_id.id)]
+                bookmark_messages |= message
+        if name == "remove_all_bookmarks":
+            # sudo: mail.message - users can remove their bookmarks
+            messages_su = request.env["mail.message"].sudo().search([("is_bookmarked", "=", True)])
+            messages_su.bookmarked_partner_ids = [Command.unlink(request.env.user.partner_id.id)]
+            bookmark_messages |= messages_su
+        if bookmark_messages:
+            bus_store = Store(bus_channel=request.env.user)
+            for cur_store in [store, bus_store]:
+                cur_store.add(bookmark_messages, ["is_bookmarked"])
+                cur_store.add_global_values(request.env.user._store_bookmark_box_global_fields)
+            bus_store.bus_send()
 
     @classmethod
     def _process_request_for_internal_user(self, store: Store, name, params):
@@ -166,17 +185,7 @@ class WebclientController(ThreadController):
                 "model": "mail.box",
             },
         )
-        res.attr(
-            "starred",
-            {
-                "counter": user.env["mail.message"].search_count(
-                    [("starred_partner_ids", "in", user.partner_id.ids)],
-                ),
-                "counter_bus_id": bus_last_id,
-                "id": "starred",
-                "model": "mail.box",
-            },
-        )
+        user._store_bookmark_box_global_fields(res, bus_last_id)
 
     @classmethod
     def _get_supported_avatar_card_models(self):

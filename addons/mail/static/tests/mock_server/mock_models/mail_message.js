@@ -166,7 +166,9 @@ export class MailMessage extends models.ServerModel {
                             ["res_partner_id", "=", this.env.user.partner_id],
                         ]).length
                 );
-                data["starred"] = message.starred_partner_ids?.includes(this.env.user?.partner_id);
+                data["is_bookmarked"] = message.bookmarked_partner_ids?.includes(
+                    this.env.user?.partner_id
+                );
                 const trackingValues = MailTrackingValue.browse(message.tracking_value_ids);
                 const formattedTrackingValues =
                     MailTrackingValue._tracking_value_format(trackingValues);
@@ -348,7 +350,7 @@ export class MailMessage extends models.ServerModel {
     }
 
     /** @param {number[]} ids */
-    toggle_message_starred(ids) {
+    add_bookmark(ids) {
         /** @type {import("mock_models").BusBus} */
         const BusBus = this.env["bus.bus"];
         /** @type {import("mock_models").ResPartner} */
@@ -357,39 +359,73 @@ export class MailMessage extends models.ServerModel {
         const messages = this.browse(ids);
         const store = new mailDataHelpers.Store();
         for (const message of messages) {
-            const wasStarred = message.starred_partner_ids.includes(this.env.user.partner_id);
             this.write([message.id], {
-                starred_partner_ids: [
-                    wasStarred
-                        ? Command.unlink(this.env.user.partner_id)
-                        : Command.link(this.env.user.partner_id),
-                ],
+                bookmarked_partner_ids: [Command.link(this.env.user.partner_id)],
             });
             const [partner] = ResPartner.read(this.env.user.partner_id);
-            BusBus._sendone(partner, "mail.message/toggle_star", {
-                message_ids: [message.id],
-                starred: !wasStarred,
-            });
-            store.add(this.browse(message.id), { starred: !wasStarred });
+            store.add(this.browse(message.id), { is_bookmarked: true });
+            this._update_bookmark_box(store);
+            BusBus._sendone(partner, "mail.record/insert", store.get_result());
         }
         return store.get_result();
     }
 
-    unstar_all() {
+    /** @param {number[]} ids */
+    remove_bookmark(ids) {
         /** @type {import("mock_models").BusBus} */
         const BusBus = this.env["bus.bus"];
         /** @type {import("mock_models").ResPartner} */
         const ResPartner = this.env["res.partner"];
 
-        const messages = this._filter([["starred_partner_ids", "in", this.env.user.partner_id]]);
+        const messages = this.browse(ids);
+        const store = new mailDataHelpers.Store();
+        for (const message of messages) {
+            this.write([message.id], {
+                bookmarked_partner_ids: [Command.unlink(this.env.user.partner_id)],
+            });
+            const [partner] = ResPartner.read(this.env.user.partner_id);
+            store.add(this.browse(message.id), { is_bookmarked: false });
+            this._update_bookmark_box(store);
+            BusBus._sendone(partner, "mail.record/insert", store.get_result());
+        }
+        return store.get_result();
+    }
+
+    remove_all_bookmarks() {
+        /** @type {import("mock_models").BusBus} */
+        const BusBus = this.env["bus.bus"];
+        /** @type {import("mock_models").ResPartner} */
+        const ResPartner = this.env["res.partner"];
+
+        const messages = this._filter([["bookmarked_partner_ids", "in", this.env.user.partner_id]]);
         this.write(
             messages.map((message) => message.id),
-            { starred_partner_ids: [Command.unlink(this.env.user.partner_id)] }
+            { bookmarked_partner_ids: [Command.unlink(this.env.user.partner_id)] }
         );
         const [partner] = ResPartner.read(this.env.user.partner_id);
-        BusBus._sendone(partner, "mail.message/toggle_star", {
+        BusBus._sendone(partner, "mail.message/toggle_bookmark", {
             message_ids: messages.map((message) => message.id),
-            starred: false,
+            is_bookmarked: false,
+        });
+        const store = new mailDataHelpers.Store();
+        for (const message of messages) {
+            store.add(this.browse(message.id), { is_bookmarked: false });
+        }
+        this._update_bookmark_box(store);
+        BusBus._sendone(partner, "mail.record/insert", store.get_result());
+    }
+
+    _update_bookmark_box(store) {
+        const bus_last_id = this.env["bus.bus"].lastBusNotificationId;
+        store.add({
+            bookmarkBox: {
+                counter: this.env["mail.message"]._filter([
+                    ["bookmarked_partner_ids", "in", [this.env.user.partner_id]],
+                ]).length,
+                counter_bus_id: bus_last_id,
+                id: "bookmark",
+                model: "mail.box",
+            },
         });
     }
 

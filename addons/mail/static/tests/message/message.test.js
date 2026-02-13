@@ -1132,29 +1132,33 @@ test("toggle_star message", async () => {
         model: "discuss.channel",
         res_id: channelId,
     });
-    onRpc("mail.message", "toggle_message_starred", ({ args }) => {
-        expect.step("rpc:toggle_message_starred");
+    onRpc("mail.message", "add_bookmark", ({ args }) => {
+        expect.step("rpc:add_bookmark");
+        expect(args[0][0]).toBe(messageId);
+    });
+    onRpc("mail.message", "remove_bookmark", ({ args }) => {
+        expect.step("rpc:remove_bookmark");
         expect(args[0][0]).toBe(messageId);
     });
     await start();
     await openDiscuss(channelId);
     await contains(".o-mail-Message");
-    await contains(".o-mail-Message [title='Add Star']");
-    await contains(".o-mail-Message [title='Add Star']" + " i.fa-star-o");
-    await contains("button:has(:text('Starred messages'))", { contains: [".badge", { count: 0 }] });
-    await click(".o-mail-Message [title='Add Star']");
-    await contains("button:has(:text('Starred messages'))", { contains: [".badge:text('1')"] });
-    await expect.waitForSteps(["rpc:toggle_message_starred"]);
+    await contains(".o-mail-Message [title='Bookmark']");
+    await contains(".o-mail-Message [title='Bookmark']" + " i.fa-bookmark-o");
+    await contains("button:has(:text('Bookmarks'))", { contains: [".badge", { count: 0 }] });
+    await click(".o-mail-Message [title='Bookmark']");
+    await contains("button:has(:text('Bookmarks'))", { contains: [".badge:text('1')"] });
+    await expect.waitForSteps(["rpc:add_bookmark"]);
     await contains(".o-mail-Message");
-    await contains(".o-mail-Message [title='Remove Star']" + " i.fa-star");
-    await click(".o-mail-Message [title='Remove Star']");
-    await contains("button:has(:text('Starred messages'))", { contains: [".badge", { count: 0 }] });
-    await expect.waitForSteps(["rpc:toggle_message_starred"]);
+    await contains(".o-mail-Message [title='Remove from bookmarks']" + " i.fa-bookmark");
+    await click(".o-mail-Message [title='Remove from bookmarks']");
+    await contains("button:has(:text('Bookmarks'))", { contains: [".badge", { count: 0 }] });
+    await expect.waitForSteps(["rpc:remove_bookmark"]);
     await contains(".o-mail-Message");
-    await contains(".o-mail-Message [title='Add Star']" + " i.fa-star-o");
+    await contains(".o-mail-Message [title='Bookmark']" + " i.fa-bookmark-o");
 });
 
-test("can star a persistent message without thread", async () => {
+test("can bookmark a persistent message without thread", async () => {
     const pyEnv = await startServer();
     const messageId = pyEnv["mail.message"].create({
         body: "Test",
@@ -1169,9 +1173,9 @@ test("can star a persistent message without thread", async () => {
     });
     await start();
     await openDiscuss("mail.box_inbox");
-    await contains(".o-mail-Message:not([data-starred]):has(:text('Test'))");
-    await click(".o-mail-Message:has(:text('Test')) [title='Add Star']");
-    await contains(".o-mail-Message[data-starred]:has(:text('Test'))");
+    await contains(".o-mail-Message:not([data-bookmarked]):has(:text('Test'))");
+    await click(".o-mail-Message:has(:text('Test')) [title='Bookmark']");
+    await contains(".o-mail-Message[data-bookmarked]:has(:text('Test'))");
 });
 
 test("Name of message author is only displayed in chat window for partners others than the current user", async () => {
@@ -1494,7 +1498,7 @@ test("prevent attachment delete on non-authored message in channels", async () =
     await contains(".o-mail-AttachmentImage div[title='Remove']", { count: 0 });
 });
 
-test("Toggle star should update starred counter on all tabs", async () => {
+test("Toggle bookmark should update bookmark counter on all tabs", async () => {
     const pyEnv = await startServer();
     const channelId = pyEnv["discuss.channel"].create({
         name: "general",
@@ -1511,8 +1515,8 @@ test("Toggle star should update starred counter on all tabs", async () => {
     const env2 = await start({ asTab: true });
     await openDiscuss(channelId, { target: env1 });
     await openDiscuss(undefined, { target: env2 });
-    await click(`${env1.selector} .o-mail-Message [title='Add Star']`);
-    await contains(`${env2.selector} button:has(:text('Starred messages'))`, {
+    await click(`${env1.selector} .o-mail-Message [title='Bookmark']`);
+    await contains(`${env2.selector} button:has(:text('Bookmarks'))`, {
         contains: [".badge:text('1')"],
     });
 });
@@ -2247,7 +2251,7 @@ test("deleted message should not have translate feature", async () => {
     await click(".modal button:contains('Delete')");
     await contains(".o-mail-Message:contains('This message has been removed')");
     await contains(".o-mail-Message [title='Add a Reaction']");
-    await contains(".o-mail-Message [title='Add Star']");
+    await contains(".o-mail-Message [title='Bookmark']");
     await contains(".o-mail-Message [title*='Translate']", { count: 0 });
     await animationFrame(); // in case some extra rendering for expand
     if (queryFirst(".o-mail-Message [title='Expand']")) {
