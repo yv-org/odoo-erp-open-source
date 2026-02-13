@@ -3784,6 +3784,7 @@ export class OdooEditor extends EventTarget {
     //--------------------------------------------------------------------------
 
     _onBeforeInput(ev) {
+        this.dispatchEvent(new Event('dirty'));
         this._lastBeforeInputType = ev.inputType;
         // For chrome when we have this structure
         // <div contenteditable="true">
@@ -3817,6 +3818,7 @@ export class OdooEditor extends EventTarget {
      * @private
      */
     _onInput(ev) {
+        this.dispatchEvent(new Event('dirty'));
         // See if the Powerbox should be opened. If so, it will open at the end.
         const newSelection = this.document.getSelection();
         if (newSelection.anchorNode && isProtected(newSelection.anchorNode)) {
@@ -4920,6 +4922,9 @@ export class OdooEditor extends EventTarget {
     }
 
     _onMouseDown(ev) {
+        if (this.editable.contains(ev.target) || this.editable === ev.target) {
+            this.dispatchEvent(new Event('dirty'));
+        }
         this._currentMouseState = ev.type;
         this._isNavigatingByMouse = true;
         this._lastMouseClickPosition = [ev.x, ev.y];
@@ -5224,6 +5229,7 @@ export class OdooEditor extends EventTarget {
             return;
         }
         ev.preventDefault();
+        this.dispatchEvent(new Event('dirty'));
         const files = getImageFiles(ev.clipboardData);
         const odooEditorHtml = ev.clipboardData.getData('text/odoo-editor');
         const clipboardHtml = ev.clipboardData.getData('text/html');
