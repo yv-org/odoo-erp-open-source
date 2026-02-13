@@ -1,5 +1,4 @@
 import { Plugin } from "@html_editor/plugin";
-import { isPromise } from "@html_editor/utils/functions";
 import { withSequence } from "@html_editor/utils/resource";
 import { groupBy } from "@web/core/utils/arrays";
 import { uniqueId } from "@web/core/utils/functions";
@@ -99,9 +98,7 @@ export class SavePlugin extends Plugin {
                 }
             }
             for (const cleanedEl of cleanedEls) {
-                await Promise.all(
-                    this.trigger("on_save_element_handlers", cleanedEl).filter(isPromise)
-                );
+                await Promise.all(this.trigger("on_save_element_handlers", cleanedEl));
             }
         });
         // used to track dirty out of the editable scope, like header, footer or wrapwrap
