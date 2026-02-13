@@ -24,6 +24,8 @@ class AccountMove(models.Model):
         compute='_compute_timesheet_total_duration', compute_sudo=True,
         help="Total recorded duration, expressed in the encoding UoM, and rounded to the unit")
 
+    display_timesheet_review_in_mail_template = fields.Boolean(compute="_compute_display_timesheet_review_in_mail_template")
+
     @api.depends('timesheet_ids', 'company_id.timesheet_encode_uom_id')
     def _compute_timesheet_total_duration(self):
         if not self.env.user.has_group('hr_timesheet.group_hr_timesheet_user'):
@@ -55,6 +57,10 @@ class AccountMove(models.Model):
         mapped_data = dict(timesheet_data)
         for invoice in self:
             invoice.timesheet_count = mapped_data.get(invoice, 0)
+
+    def _compute_display_timesheet_review_in_mail_template(self):
+        self.ensure_one()
+        self.display_timesheet_review_in_mail_template = self.timesheet_count > 0 and (self.partner_id.partner_share or self.env['ir.config_parameter'].sudo().get_str('auth_signup.invitation_scope') == 'b2c')
 
     def action_view_timesheet(self):
         self.ensure_one()
