@@ -116,12 +116,39 @@ class Collector:
 
     def add(self, entry=None, frame=None, check_limit=True):
         """ Add an entry (dict) to this collector. """
+<<<<<<< ae37326fc1548f0072a1f9ac60641e1958b7bc08
         if (
             check_limit
             and self.profiler.entry_count_limit
             and self.profiler.entry_count() >= self.profiler.entry_count_limit
         ):
+||||||| 47e22d8306569b8676912560f528292052ca65e5
+        self._entries.append({
+            'stack': self._get_stack_trace(frame),
+            'exec_context': getattr(self.profiler.init_thread, 'exec_context', ()),
+            'start': real_time(),
+            **(entry or {}),
+        })
+
+    def progress(self, entry=None, frame=None):
+        """ Checks if the limits were met and add to the entries"""
+        if self.profiler.entry_count_limit \
+            and self.profiler.entry_count() >= self.profiler.entry_count_limit:
+=======
+        self._entries.append({
+            'stack': self._get_stack_trace(frame),
+            'exec_context': getattr(self.profiler.init_thread, 'exec_context', ()),
+            'start': real_time(),
+            **(entry or {}),
+        })
+
+    def progress(self, entry=None, frame=None):
+        """ Checks if the limits were met and add to the entries"""
+        if self.profiler.entry_count_limit \
+            and self.profiler.counter >= self.profiler.entry_count_limit:
+>>>>>>> 86f5f336eab3e1e72a0104d40c552c191e04b6fe
             self.profiler.end()
+<<<<<<< ae37326fc1548f0072a1f9ac60641e1958b7bc08
         if entry is None:
             entry = {}
         if 'start' not in entry:
@@ -132,6 +159,24 @@ class Collector:
         if 'exec_context' not in entry:
             entry['exec_context'] = getattr(self.profiler.init_thread, 'exec_context', ())
         self._entries.append(entry)
+||||||| 47e22d8306569b8676912560f528292052ca65e5
+
+        self.add(entry=entry,frame=frame)
+
+    def _get_stack_trace(self, frame=None):
+        """ Return the stack trace to be included in a given entry. """
+        frame = frame or get_current_frame(self.profiler.init_thread)
+        return _get_stack_trace(frame, self.profiler.init_frame)
+=======
+            return
+        self.profiler.counter += 1
+        self.add(entry=entry,frame=frame)
+
+    def _get_stack_trace(self, frame=None):
+        """ Return the stack trace to be included in a given entry. """
+        frame = frame or get_current_frame(self.profiler.init_thread)
+        return _get_stack_trace(frame, self.profiler.init_frame)
+>>>>>>> 86f5f336eab3e1e72a0104d40c552c191e04b6fe
 
     def post_process(self):
         for entry in self._entries:
@@ -143,8 +188,10 @@ class Collector:
         """ Return the entries of the collector after postprocessing. """
         if not self._processed:
             self.post_process()
+            self.processed_entries = self._entries
+            self._entries = None  # avoid modification after processing
             self._processed = True
-        return self._entries
+        return self.processed_entries
 
     def summary(self):
         return f"{'='*10} {self.name} {'='*10} \n Entries: {len(self._entries)}"
@@ -196,6 +243,13 @@ class _BasePeriodicCollector(Collector):
         self._end_time = real_time()
         self.frame_interval = interval or self._default_interval
         self.__thread = threading.Thread(target=self.run)
+<<<<<<< ae37326fc1548f0072a1f9ac60641e1958b7bc08
+||||||| 47e22d8306569b8676912560f528292052ca65e5
+        self.last_frame = None
+=======
+        self.last_frame = None
+        self._stop_event = threading.Event()
+>>>>>>> 86f5f336eab3e1e72a0104d40c552c191e04b6fe
 
     def start(self):
         interval = self.profiler.params.get(f'{self.name}_interval')
@@ -209,10 +263,26 @@ class _BasePeriodicCollector(Collector):
         self.__thread.start()
 
     def run(self):
+<<<<<<< ae37326fc1548f0072a1f9ac60641e1958b7bc08
         while self._end_time is None:
             self.add()
             self.sleep()
         self._entries.append({'stack': [], 'start': real_time()})  # add final end frame
+||||||| 47e22d8306569b8676912560f528292052ca65e5
+        self.active = True
+        self.last_time = real_time()
+        while self.active:  # maybe add a check on parent_thread state?
+            self.progress()
+            time.sleep(self.frame_interval)
+
+        self._entries.append({'stack': [], 'start': real_time()})  # add final end frame
+=======
+        self.active = True
+        self.last_time = real_time()
+        while self.active:  # maybe add a check on parent_thread state?
+            self.progress()
+            self._stop_event.wait(self.frame_interval)
+>>>>>>> 86f5f336eab3e1e72a0104d40c552c191e04b6fe
 
     def sleep(self):
         # Note: This may not be very precise. Most systems will sleep at
@@ -222,9 +292,22 @@ class _BasePeriodicCollector(Collector):
         time.sleep(self.frame_interval)
 
     def stop(self):
+<<<<<<< ae37326fc1548f0072a1f9ac60641e1958b7bc08
         self._end_time = real_time()
         self.__thread.join()
         self.profiler.init_thread.profile_hooks.remove(self.add)
+||||||| 47e22d8306569b8676912560f528292052ca65e5
+        self.active = False
+        self.__thread.join()
+        self.profiler.init_thread.profile_hooks.remove(self.progress)
+=======
+        self.active = False
+        self._stop_event.set()
+        self._entries.append({'stack': [], 'start': real_time()})  # add final end frame
+        if self.__thread.is_alive() and self.__thread is not threading.current_thread():
+            self.__thread.join()
+        self.profiler.init_thread.profile_hooks.remove(self.progress)
+>>>>>>> 86f5f336eab3e1e72a0104d40c552c191e04b6fe
 
 
 class PeriodicCollector(_BasePeriodicCollector):
@@ -284,9 +367,21 @@ class MemoryCollector(_BasePeriodicCollector):
         }, check_limit=check_limit)
 
     def stop(self):
+<<<<<<< ae37326fc1548f0072a1f9ac60641e1958b7bc08
+||||||| 47e22d8306569b8676912560f528292052ca65e5
+        _lock.release()
+=======
+        super().stop()
+        _lock.release()
+>>>>>>> 86f5f336eab3e1e72a0104d40c552c191e04b6fe
         tracemalloc.stop()
+<<<<<<< ae37326fc1548f0072a1f9ac60641e1958b7bc08
         _lock.release()
         super().stop()
+||||||| 47e22d8306569b8676912560f528292052ca65e5
+        super().stop()
+=======
+>>>>>>> 86f5f336eab3e1e72a0104d40c552c191e04b6fe
 
     def post_process(self):
         for i, entry in enumerate(self._entries):
@@ -505,6 +600,7 @@ class Profiler:
         self.entry_count_limit = int(self.params.get("entry_count_limit",0)) # the limit could be set using a smarter way
         self.done = False
         self.exit_stack = ExitStack()
+        self.counter = 0
 
         if db is ...:
             # determine database from current thread
