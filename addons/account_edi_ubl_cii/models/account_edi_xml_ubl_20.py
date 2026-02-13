@@ -161,7 +161,14 @@ class AccountEdiXmlUBL20(models.AbstractModel):
                 else 'credit_note' if invoice.move_type == 'out_refund'
                 else 'invoice',
 
+<<<<<<< fb0088e9bc9067142ca96ea1cca21c4727734b02
             'process_type': 'billing',
+||||||| 7462ec423e8b106a5175a71ac009176d16cdf225
+=======
+            'company': invoice.company_id,
+            'journal': invoice.journal_id,
+
+>>>>>>> f7449870a76b0bc726014d22073b1373965c6b2c
             'supplier': supplier,
             'customer': customer,
             'partner_shipping': partner_shipping,

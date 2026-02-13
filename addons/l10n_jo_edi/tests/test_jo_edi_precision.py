@@ -50,7 +50,7 @@ class TestJoEdiPrecision(JoEdiCommon):
     def _sum_max_dp(self, iterable):
         return sum(self._round_max_dp(element) for element in iterable)
 
-    def _validate_jo_edi_numbers(self, xml_string, invoice):
+    def _validate_jo_edi_numbers(self, xml_string, amount_total):
         """
         TLDR: This method checks that units sum up to total values.
         ===================================================================================================
@@ -83,8 +83,16 @@ class TestJoEdiPrecision(JoEdiCommon):
 
         tax_exclusive_amount = float(root.findtext('./{*}LegalMonetaryTotal/{*}TaxExclusiveAmount'))
         tax_inclusive_amount = float(root.findtext('./{*}LegalMonetaryTotal/{*}TaxInclusiveAmount'))
+<<<<<<< fb0088e9bc9067142ca96ea1cca21c4727734b02
         self.assertEqual(float_compare(tax_inclusive_amount, invoice.amount_total, 2), 0, f'{tax_inclusive_amount} != {invoice.amount_total}')
         monetary_values_discount = float(root.findtext('./{*}LegalMonetaryTotal/{*}AllowanceTotalAmount') or 0.0)
+||||||| 7462ec423e8b106a5175a71ac009176d16cdf225
+        self.assertEqual(float_compare(tax_inclusive_amount, invoice.amount_total, 2), 0, f'{tax_inclusive_amount} != {invoice.amount_total}')
+        monetary_values_discount = float(root.findtext('./{*}LegalMonetaryTotal/{*}AllowanceTotalAmount'))
+=======
+        self.assertEqual(float_compare(tax_inclusive_amount, amount_total, 2), 0, f'{tax_inclusive_amount} != {amount_total}')
+        monetary_values_discount = float(root.findtext('./{*}LegalMonetaryTotal/{*}AllowanceTotalAmount'))
+>>>>>>> f7449870a76b0bc726014d22073b1373965c6b2c
         payable_amount = float(root.findtext('./{*}LegalMonetaryTotal/{*}PayableAmount'))
 
         error_message += self._equality_check({  # They have to be exactly the same, no decimal difference is tolerated
@@ -165,7 +173,7 @@ class TestJoEdiPrecision(JoEdiCommon):
         with self.subTest(sub_test_name=invoice_vals['name']):
             invoice = self._l10n_jo_create_invoice(invoice_vals)
             generated_file = self.env['account.edi.xml.ubl_21.jo']._export_invoice(invoice)[0]
-            errors = self._validate_jo_edi_numbers(generated_file, invoice)
+            errors = self._validate_jo_edi_numbers(generated_file, invoice.amount_total)
             self.assertFalse(errors, errors)
 
     def test_jo_sales_invoice_precision(self):
