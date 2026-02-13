@@ -157,10 +157,17 @@ class Website(Home):
             domain_to = get_base_domain(website.domain)
             if domain_from != domain_to:
                 # redirect to correct domain for a correct routing map
+<<<<<<< 0b820560086209e0b472a9fde7205e7edde95dc7
                 url_to = tools.urls.urljoin(
                     website.domain,
                     '/website/force/%s?isredir=1&path=%s' % (website.id, path),
                 )
+||||||| 0ff97c467a29bd08eaca7534ed206afda444c898
+                url_to = werkzeug.urls.url_join(website.domain, '/website/force/%s?isredir=1&path=%s' % (website.id, path))
+=======
+                query_params = urllib.parse.urlencode({'isredir': 1, 'path': path})
+                url_to = werkzeug.urls.url_join(website.domain, f'/website/force/{website.id}?{query_params}')
+>>>>>>> 5f0c0042913ecffc83832a26cd5ac5c4876c3b3e
                 return request.redirect(url_to)
         website._force()
         return request.redirect(path)
