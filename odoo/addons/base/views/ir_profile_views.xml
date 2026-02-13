@@ -17,7 +17,10 @@
         <field name="name">IR Profile List</field>
         <field name="model">ir.profile</field>
         <field name="arch" type="xml">
-            <tree string="Profile Session" default_order="session desc, id desc">
+            <list string="Profile Session" default_order="session desc, id desc">
+                <header>
+                    <button name="action_view_speedscope" type="object" string="View in speedscope"/>
+                </header>
                 <field name="create_date"/>
                 <field name="session"/>
                 <field name="name"/>
