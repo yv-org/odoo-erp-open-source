@@ -1,6 +1,7 @@
 import { Component } from "@odoo/owl";
 import { Dialog } from "@web/core/dialog/dialog";
 
+import { useHotkey } from "@web/core/hotkeys/hotkey_hook";
 import { _t } from "@web/core/l10n/translation";
 import { useService } from "@web/core/utils/hooks";
 
@@ -20,6 +21,7 @@ export class CallPermissionDialog extends Component {
     setup() {
         this.rtc = useService("discuss.rtc");
         this.ui = useService("ui");
+        useHotkey("escape", () => this.props?.close());
     }
 
     async onClickUseMicrophone() {

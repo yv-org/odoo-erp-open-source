@@ -11,6 +11,7 @@ import {
 import { Component, onMounted, onWillUnmount, useChildSubEnv, useSubEnv } from "@odoo/owl";
 
 import { Dropdown } from "@web/core/dropdown/dropdown";
+import { useHotkey } from "@web/core/hotkeys/hotkey_hook";
 import { useService } from "@web/core/utils/hooks";
 import { MeetingSideActions } from "./meeting_side_actions";
 import { useThreadActions } from "@mail/core/common/thread_actions";
@@ -63,11 +64,24 @@ export class Meeting extends Component {
             messageHighlight: this.messageHighlight,
             messageSearch: this.messageSearch,
         });
+        useHotkey("escape", ({ target }) => this.onEscapeHotkey(target), {
+            global: true,
+        });
         onMounted(() => (this.store.meetingViewOpened = true));
         onWillUnmount(() => (this.store.meetingViewOpened = false));
     }
 
     get channel() {
         return this.store.rtc.channel;
+    }
+
+    onEscapeHotkey() {
+        if (this.threadActions.activeAction) {
+            this.threadActions.activeAction.actionPanelClose();
+            return;
+        }
+        if (this.rtc.isFullscreen) {
+            this.rtc.exitFullscreen();
+        }
     }
 }
