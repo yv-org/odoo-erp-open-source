@@ -20,7 +20,7 @@ export class ComboPage extends Component {
     setup() {
         this.router = useService("router");
         if (!this.props.productTemplate) {
-            this.goBack();
+            this.goProductsPage();
             return;
         }
         useSubEnv({ selectedValues: {} });
