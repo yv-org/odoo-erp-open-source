@@ -1,11 +1,14 @@
 import { removeClass } from "@html_editor/utils/dom";
 
-function dispatchTo(editor, resourceId, ...args) {
-    (editor.resources[resourceId] || []).forEach((fn) => fn(...args));
+function processThrough(editor, resourceId, item, ...args) {
+    this.getResource(resourceId).forEach((processor) => {
+        item = processor(item, ...args) || item;
+    });
+    return item;
 }
 
-export function dispatchNormalize(editor) {
-    dispatchTo(editor, "normalize_handlers", editor.editable);
+export function processThroughNormalize(editor) {
+    processThrough(editor, "normalize_processors", editor.editable);
 }
 
 export function cleanHints(editor) {
@@ -15,6 +18,6 @@ export function cleanHints(editor) {
     }
 }
 
-export function dispatchCleanForSave(editor, payload) {
-    dispatchTo(editor, "clean_for_save_handlers", payload);
+export function processThroughCleanForSave(editor, payload) {
+    processThrough(editor, "clean_for_save_processors", payload);
 }

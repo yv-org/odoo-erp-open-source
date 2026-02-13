@@ -48,19 +48,22 @@ import { isMobileOS } from "@web/core/browser/feature_detection";
  * @property { import("./editor").EditorConfig } config
  * @property { import("services").ServiceFactories } services
  * @property { Editor['getResource'] } getResource
- * @property { Editor['dispatchTo'] } dispatchTo
+ * @property { Editor['trigger'] } trigger
+ * @property { Editor['triggerAsync'] } triggerAsync
  * @property { Editor['delegateTo'] } delegateTo
+ * @property { Editor['processThrough'] } processThrough
+ * @property { Editor['checkPredicates'] } checkPredicates
  */
 
 /**
- * @typedef {((arg: {root: EditorContext["editable"]}) => void)[]} clean_for_save_handlers
- * @typedef {(() => void)[]} start_edition_handlers
+ * @typedef {((arg: {root: EditorContext["editable"]}) => void)[]} clean_for_save_processors
+ * @typedef {(() => void)[]} on_start_edition_handlers
  */
 
 /**
  * Clean up DOM before taking into account for next history step remaining in
  * edit mode
- * @typedef {((root: EditorContext["editable"] | HTMLElement, stepState: "original"|"undo"|"redo"|"restore") => void)[]} normalize_handlers
+ * @typedef {((root: EditorContext["editable"] | HTMLElement, stepState: "original"|"undo"|"redo"|"restore") => void)[]} normalize_processors
  */
 
 /**
@@ -203,8 +206,8 @@ export class Editor {
         for (const plugin of this.plugins) {
             plugin.setup();
         }
-        this.resources["normalize_handlers"].forEach((cb) => cb(this.editable));
-        this.resources["start_edition_handlers"].forEach((cb) => cb());
+        this.processThrough("normalize_processors", this.editable);
+        this.trigger("on_start_edition_handlers");
     }
 
     getDependencies(dependencies) {
@@ -267,8 +270,11 @@ export class Editor {
             config: this.config,
             services: this.services,
             getResource: this.getResource.bind(this),
-            dispatchTo: this.dispatchTo.bind(this),
+            trigger: this.trigger.bind(this),
+            triggerAsync: this.triggerAsync.bind(this),
             delegateTo: this.delegateTo.bind(this),
+            processThrough: this.processThrough.bind(this),
+            checkPredicates: this.checkPredicates.bind(this),
         };
     }
 
@@ -282,27 +288,51 @@ export class Editor {
     }
 
     /**
-     * Execute the functions registered under resourceId with the given
-     * arguments.
+     * Execute the handler functions registered under resourceId with the given
+     * arguments, and return an array containing all their return values.
      *
      * This function is meant to enhance code readability by clearly expressing
      * its intent.
      *
-     * This function can be thought as an event dispatcher, calling the handlers
-     * with `args` as the payload.
-     *
-     * Example:
+     * Examples:
      * ```js
-     * this.dispatchTo("my_event_handlers", arg1, arg2);
+     * const values = this.trigger("on_my_event_handlers", arg1, arg2);
+     * await Promise.all(this.trigger("on_my_async_event_handlers", arg1, arg2));
      * ```
      *
      * @template {GlobalResourcesId} R
      * @param {R} resourceId
      * @param {Parameters<GlobalResources[R][0]>} args The arguments to pass to the handlers.
+     * @returns {Array<any>}
      */
-    dispatchTo(resourceId, ...args) {
-        this.getResource(resourceId).forEach((handler) => handler(...args));
+    trigger(resourceId, ...args) {
+        return this.getResource(resourceId).map((handler) => handler(...args));
     }
+
+    /**
+     * Execute the handler functions registered under resourceId with the given
+     * arguments sequentially, waiting for each call to resolve before calling
+     * the next.
+     *
+     * This function is meant to enhance code readability by clearly expressing
+     * its intent.
+     *
+     * Example:
+     * ```js
+     * await this.triggerAsync("on_my_sequential_async_event_handlers", arg1, arg2);
+     * ```
+     *
+     * @template {GlobalResourcesId} R
+     * @param {R} resourceId
+     * @param {Parameters<GlobalResources[R][0]>} args The arguments to pass to the handlers.
+     * @returns {Promise<void>}
+     */
+    async triggerAsync(resourceId, ...args) {
+        for (const handler of this.getResource(resourceId)) {
+            await handler(...args);
+        }
+    }
+
     /**
      * Execute a series of functions until one of them returns a truthy value.
      *
@@ -331,13 +361,70 @@ export class Editor {
         return this.getResource(resourceId).some((fn) => fn(...args));
     }
 
+    /**
+     * Execute a series of functions that each process an item, and return its
+     * final value.
+     *
+     * This function is meant to enhance code readability by clearly expressing
+     * its intent.
+     *
+     * An item is processed by each processor in sequence, each processor
+     * returning the new value of the item. If a processor returns a falsy
+     * value, the item remains unchanged.
+     *
+     * Example:
+     * ```js
+     * const processedItem = this.processThrough("my_item_processors", item, arg1, arg2);
+     * ```
+     *
+     * @template {GlobalResourcesId} R
+     * @param {R} resourceId
+     * @param {Parameters<GlobalResources[R][0]>[0]} item The item to process.
+     * @param  {Parameters<GlobalResources[R][0]>} args The other arguments to pass to the processors.
+     * @returns {Parameters<GlobalResources[R][0]>[0]} The processed value of the item.
+     */
+    processThrough(resourceId, item, ...args) {
+        this.getResource(resourceId).forEach((processor) => {
+            item = processor(item, ...args) || item;
+        });
+        return item;
+    }
+
+    /**
+     * Test the given arguments against all the predicates registered under
+     * `resourceId` (which ends with "_predicates" by convention), and return
+     * true if any predicate returns `true` and none returns `false` (ignoring
+     * those that return `undefined`).
+     *
+     * Important note: since this function treats booleans and nullish results
+     * differently, make sure that:
+     * 1. Predicates only return a boolean when it's meaningful.
+     * 2. Any call to `checkPredicates` involves the declaration of a default
+     *    value in case it returns `undefined`.
+     *
+     * Example:
+     * ```js
+     * const isTrue = this.checkPredicates("my_predicates", arg1, arg2) ?? true;
+     * ```
+     *
+     * @param {string} resourceId
+     * @param  {...any} args The arguments to pass to the predicates.
+     * @returns {boolean | undefined}
+     */
+    checkPredicates(resourceId, ...args) {
+        const results = this.getResource(resourceId)
+            .map((predicate) => predicate(...args))
+            .filter((result) => result !== undefined);
+        return results.length ? results.every(Boolean) : undefined;
+    }
+
     getContent() {
         return this.getElContent().innerHTML;
     }
 
     getElContent() {
         const el = this.editable.cloneNode(true);
-        this.resources["clean_for_save_handlers"].forEach((cb) => cb({ root: el }));
+        this.processThrough("clean_for_save_processors", { root: el });
         return el;
     }
 

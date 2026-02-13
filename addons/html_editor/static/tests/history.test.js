@@ -23,7 +23,7 @@ describe("reset", () => {
         const TestPlugin = class extends Plugin {
             static id = "test";
             resources = {
-                normalize_handlers: () => {
+                normalize_processors: () => {
                     this.editable.firstChild.setAttribute("data-test-normalize", "1");
                 },
             };
@@ -647,18 +647,18 @@ describe("shortcut", () => {
         expect(getContent(el)).toBe("<p>b[]</p>");
     });
 
-    test("use handleNewRecords resource", async () => {
+    test("use on_handle_new_records_handlers resource", async () => {
         const onChange = () => {
             expect.step("onchange");
         };
         const resources = {
-            handleNewRecords: () => {
+            on_handle_new_records_handlers: () => {
                 expect.step("handleNewRecords");
             },
-            content_updated_handlers: () => {
+            on_content_updated_handlers: () => {
                 expect.step("contentUpdated");
             },
-            normalize_handlers: (root) => {
+            normalize_processors: (root) => {
                 expect.step("normalize");
                 root.classList.add("test");
             },
@@ -700,7 +700,6 @@ describe("destroy", () => {
                     expect.step("dispatch");
                     return false;
                 }
-                return true;
             }
             destroy() {
                 this.dependencies.dom.insert(

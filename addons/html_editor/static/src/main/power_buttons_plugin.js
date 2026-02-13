@@ -62,9 +62,9 @@ export class PowerButtonsPlugin extends Plugin {
     ];
     /** @type {import("plugins").EditorResources} */
     resources = {
-        layout_geometry_change_handlers: this.updatePowerButtons.bind(this),
-        selectionchange_handlers: this.updatePowerButtons.bind(this),
-        post_mount_component_handlers: this.updatePowerButtons.bind(this),
+        on_layout_geometry_change_handlers: this.updatePowerButtons.bind(this),
+        on_selectionchange_handlers: this.updatePowerButtons.bind(this),
+        on_post_mount_component_handlers: this.updatePowerButtons.bind(this),
     };
 
     setup() {
@@ -138,9 +138,7 @@ export class PowerButtonsPlugin extends Plugin {
             !this.services.ui.isSmall &&
             !closestElement(documentSelection.anchorNode, "td, th, li") &&
             !block.style.textAlign &&
-            this.getResource("power_buttons_visibility_predicates").every((predicate) =>
-                predicate(documentSelection)
-            )
+            (this.checkPredicates("power_buttons_visibility_predicates", documentSelection) ?? true)
         ) {
             this.powerButtonsContainer.classList.remove("d-none");
             const direction = closestElement(block, "[dir]")?.getAttribute("dir");

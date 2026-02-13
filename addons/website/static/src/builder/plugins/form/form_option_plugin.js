@@ -114,7 +114,7 @@ export class FormOptionPlugin extends Plugin {
                 },
             },
         ],
-        clone_disabled_reason_providers: ({ el, reasons }) => {
+        clone_disabled_reason_processors: (reasons, el) => {
             if (
                 el.classList.contains("s_website_form_field") &&
                 !el.classList.contains("s_website_form_custom")
@@ -124,8 +124,9 @@ export class FormOptionPlugin extends Plugin {
             if (el.classList.contains("s_website_form_submit")) {
                 reasons.push(_t("You can't duplicate the submit button of the form."));
             }
+            return reasons;
         },
-        remove_disabled_reason_providers: ({ el, reasons }) => {
+        remove_disabled_reason_processors: (reasons, el) => {
             if (el.classList.contains("s_website_form_model_required")) {
                 const models = this.modelsCache.get();
                 const modelName = el.closest("form")?.dataset.model_name;
@@ -145,6 +146,7 @@ export class FormOptionPlugin extends Plugin {
             if (el.classList.contains("s_website_form_submit")) {
                 reasons.push(_t("You can't remove the submit button of the form"));
             }
+            return reasons;
         },
         builder_options: [FormOption, FormFieldOptionRedraw, WebsiteFormSubmitOption],
         builder_actions: {
@@ -189,7 +191,7 @@ export class FormOptionPlugin extends Plugin {
             ".s_website_form_recaptcha",
             ".row > div:not(.s_website_form_field, .s_website_form_submit, .s_website_form_field *, .s_website_form_submit *)",
         ].map((selector) => `.s_website_form form ${selector}`),
-        clean_for_save_handlers: ({ root: rootEl }) => {
+        clean_for_save_processors: ({ root: rootEl }) => {
             this.removeSuccessMessagePreviews(rootEl);
         },
         dropzone_selector: [
