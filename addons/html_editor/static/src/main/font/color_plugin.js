@@ -385,6 +385,11 @@ export class ColorPlugin extends Plugin {
                     } else {
                         font = [];
                     }
+                } else if (font && this.dependencies.split.isUnsplittable(font)) {
+                    // Unsplittable element (e.g. <a>) with color: apply color
+                    // directly without splitting.
+                    this.colorElement(font, color, mode);
+                    return font;
                 } else if (
                     (node.nodeType === Node.TEXT_NODE && !isWhitespace(node) && !isZwnbsp(node)) ||
                     (node.nodeName === "BR" && isEmptyBlock(node.parentNode)) ||
