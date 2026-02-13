@@ -134,7 +134,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
     #   22: store add message:
     #       - fetch mail_message
     #       - search mail_message_schedule
-    #       - search mail_message_res_partner_starred_rel
+    #       - search mail_message_res_partner_bookmarked_rel
     #       - search message_attachment_rel
     #       - search mail_message_res_partner_rel
     #       - search mail_message_reaction
@@ -292,7 +292,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
         member = members.filtered(lambda m: m.partner_id == self.users[0].partner_id).with_user(self.users[0])
         member._mark_as_read(message_0.id)
         # add star
-        message_0.toggle_message_starred()
+        message_0.add_bookmark()
         self.env.company.sudo().name = 'YourCompany'
         # add folded channel
         members = self.channel_chat_1.channel_member_ids
@@ -511,10 +511,10 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                     "id": "inbox",
                     "model": "mail.box",
                 },
-                "starred": {
+                "bookmarkBox": {
                     "counter": 1,
                     "counter_bus_id": bus_last_id,
-                    "id": "starred",
+                    "id": "bookmark",
                     "model": "mail.box",
                 },
                 "initChannelsUnreadCounter": 3,
@@ -1344,7 +1344,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "record_name": "general",
                 "res_id": 1,
                 "scheduledDatetime": False,
-                "starred": False,
+                "is_bookmarked": False,
                 "subject": False,
                 "subtype_id": self.env.ref("mail.mt_note").id,
                 "thread": {"id": channel.id, "model": "discuss.channel"},
@@ -1382,7 +1382,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "record_name": "public channel 1",
                 "res_id": channel.id,
                 "scheduledDatetime": False,
-                "starred": True,
+                "is_bookmarked": True,
                 "subject": False,
                 "subtype_id": self.env.ref("mail.mt_note").id,
                 "trackingValues": [],
@@ -1418,7 +1418,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "record_name": "public channel 2",
                 "res_id": channel.id,
                 "scheduledDatetime": False,
-                "starred": False,
+                "is_bookmarked": False,
                 "subject": False,
                 "subtype_id": self.env.ref("mail.mt_comment").id,
                 "trackingValues": [],
@@ -1455,7 +1455,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "record_name": "group restricted channel 1",
                 "res_id": channel.id,
                 "scheduledDatetime": False,
-                "starred": False,
+                "is_bookmarked": False,
                 "subject": False,
                 "subtype_id": self.env.ref("mail.mt_note").id,
                 "trackingValues": [],
@@ -1491,7 +1491,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "record_name": "group restricted channel 2",
                 "res_id": channel.id,
                 "scheduledDatetime": False,
-                "starred": False,
+                "is_bookmarked": False,
                 "subject": False,
                 "subtype_id": self.env.ref("mail.mt_comment").id,
                 "trackingValues": [],
@@ -1524,7 +1524,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "record_name": "test1 Ernest Employee",
                 "res_id": channel.id,
                 "scheduledDatetime": False,
-                "starred": False,
+                "is_bookmarked": False,
                 "subject": False,
                 "subtype_id": self.env.ref("mail.mt_note").id,
                 "trackingValues": [],
@@ -1557,7 +1557,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "record_name": "Visitor Ernest Employee",
                 "res_id": channel.id,
                 "scheduledDatetime": False,
-                "starred": False,
+                "is_bookmarked": False,
                 "subject": False,
                 "subtype_id": self.env.ref("mail.mt_note").id,
                 "trackingValues": [],
