@@ -29,3 +29,10 @@ class TestUi(HttpCaseWithUserDemo, HttpCaseWithUserPortal):
         willis.parent_id = self.user_demo.partner_id.id
         self.start_tour("/", 'portal_load_homepage', login="portal")
         self.assertEqual(willis.phone, "+1 555 666 7788")
+
+    def test_03_portal_load_tour_cant_edit_vat_without_country(self):
+        willis = self.user_portal
+        willis.parent_id = self.user_demo.partner_id.id
+        willis.partner_id.country_id = False
+        self.start_tour("/", 'portal_try_edit_missing_fields', login="portal")
+        self.assertEqual(willis.phone, "(683)-556-5104")
