@@ -987,14 +987,18 @@ class AccountMoveLine(models.Model):
         # work when saving the record).
         # However, the early payment lines also have some taxes and the sync_dynamic_line will compute the tax lines based on
         # product base lines + epd base lines that could lead to a different amount when using the round globally.
-        for line in self:
-            line.epd_dirty = True
-            line.epd_needed = False
-            has_epd = line.move_id.invoice_payment_term_id.early_discount
-            discount_percentage = line.move_id.invoice_payment_term_id.discount_percentage
+        delta_amount_currency = delta_balance = 0
 
-            if not has_epd or line.display_type != 'product' or not line.tax_ids.ids or line.move_id.invoice_payment_term_id.early_pay_discount_computation != 'mixed':
-                continue
+        self.epd_dirty = True
+        self.epd_needed = False
+
+        lines = self.filtered(lambda l: l.move_id.invoice_payment_term_id.early_discount
+                                and l.display_type == 'product'
+                                and l.tax_ids.ids
+                                and l.move_id.invoice_payment_term_id.early_pay_discount_computation == 'mixed')
+
+        for line in lines:
+            discount_percentage = line.move_id.invoice_payment_term_id.discount_percentage
             discount_percentage_name = f"{discount_percentage}%"
             epd_needed = {}
             percentage = discount_percentage / 100
@@ -1017,6 +1021,14 @@ class AccountMoveLine(models.Model):
             rate = line.move_id.invoice_currency_rate
             amount_currency = line.currency_id.round(sign * line.price_subtotal * percentage)
             balance = line.company_currency_id.round(sign * line.price_subtotal * percentage / rate) if rate else 0.0
+            delta_amount_currency += amount_currency - sign * line.price_subtotal * percentage
+            delta_balance += balance - sign * line.price_subtotal * percentage / rate
+
+            # we dispatch rounding errors on the last line to have a global rounding.
+            if line == lines[-1]:
+                amount_currency -= line.currency_id.round(delta_amount_currency)
+                balance -= line.company_currency_id.round(delta_balance)
+
             epd_needed_vals['amount_currency'] -= amount_currency
             epd_needed_vals['balance'] -= balance
             epd_needed_vals = epd_needed.setdefault(

@@ -817,6 +817,49 @@ class TestAccountEarlyPaymentDiscount(AccountTestInvoicingCommon):
             ]
         })
 
+    def test_mixed_epd_global_rounding(self):
+        """
+            Ensure the early payment discount journal item is computed by rounding globally.
+        """
+        tax_15 = self.env['account.tax'].create({
+             'name': '15% tax',
+             'amount': 15,
+        })
+
+        early_pay_1_percents_7_days = self.env['account.payment.term'].create({
+            'name': '1% discount if paid within 7 days',
+            'company_id': self.company_data['company'].id,
+            'early_pay_discount_computation': 'mixed',
+            'discount_percentage': 1,
+            'discount_days': 7,
+            'early_discount': True,
+            'line_ids': [Command.create({
+                'value': 'percent',
+                'nb_days': 0,
+                'value_amount': 100,
+            })]
+        })
+
+        invoice = self.env['account.move'].create({
+            'move_type': 'out_invoice',
+            'partner_id': self.partner_a.id,
+            'invoice_date': '2022-02-21',
+            'invoice_payment_term_id': early_pay_1_percents_7_days.id,
+            'invoice_line_ids': [
+                Command.create({
+                    'price_unit': 4.76,
+                    'tax_ids': [Command.set(tax_15.ids)],
+                }) for _ in range(4)
+            ],
+        })
+        self.assertRecordValues(invoice.line_ids.filtered(lambda l: l.display_type == 'epd'), [
+            {'credit': 0.0, 'debit': 0.19},
+            {'credit': 0.19, 'debit': 0.0},
+        ])
+        [term_vals] = invoice.needed_terms.values()
+        discount = term_vals['balance'] - term_vals['discount_balance']
+        self.assertAlmostEqual(discount, 0.19)
+
     def test_register_payment_batch_with_discount_and_without_discount(self):
         """
         Test that a batch payment, that is
