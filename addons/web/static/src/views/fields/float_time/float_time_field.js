@@ -15,7 +15,7 @@ export class FloatTimeField extends Component {
         ...standardFieldProps,
         showSeconds: { type: Boolean, optional: true },
         numeric: { type: Boolean, optional: true },
-        unit: { type: ["hours", "minutes", "seconds"], optional: true },
+        unit: { type: ["days", "hours", "minutes", "seconds"], optional: true },
     };
     static defaultProps = {
         showSeconds: true,
@@ -110,6 +110,7 @@ export const floatTimeField = {
             type: "selection",
             default: "hours",
             choices: [
+                { label: _t("Days"), value: "days" },
                 { label: _t("Hours"), value: "hours" },
                 { label: _t("Minutes"), value: "minutes" },
                 { label: _t("Seconds"), value: "seconds" },

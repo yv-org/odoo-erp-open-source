@@ -204,7 +204,11 @@ export function formatDuration(value, options = {}) {
 
     options.unit = options.unit || "hours";
 
-    let seconds = (value.hours || 0) * 3600 + (value.minutes || 0) * 60 + (value.seconds || 0);
+    let seconds =
+        (value.days || 0) * 86400 +
+        (value.hours || 0) * 3600 +
+        (value.minutes || 0) * 60 +
+        (value.seconds || 0);
     let isNegative;
 
     if (seconds < 0) {
@@ -213,36 +217,49 @@ export function formatDuration(value, options = {}) {
     }
 
     const duration = {
-        hours: parseInt(seconds / 3600, 10),
+        days: parseInt((options.numeric ? "0" : seconds) / 86400, 10),
+        hours: parseInt((options.numeric ? seconds : seconds % 86400) / 3600, 10),
         minutes: parseInt((seconds % 3600) / 60, 10),
         seconds: parseInt(seconds % 60, 10),
     };
 
     let durationParts = new Intl.DurationFormat(l10n.locale, {
         style: options.numeric ? "digital" : "narrow",
-        hoursDisplay: options.unit === "hours" || options.numeric ? "always" : "auto",
+        daysDisplay: options.numeric ? "auto" : "always",
+        hoursDisplay: "always",
         minutesDisplay: "always",
-        secondsDisplay: options.unit === "seconds" || options.numeric ? "always" : "auto",
+        secondsDisplay: "always",
     })
         .formatToParts(duration)
         .filter((d) => d.unit !== "second" || options.showSeconds !== false)
         .filter((d) => d.type !== "literal");
 
+    const durationUnits = durationParts.map((d) => d.unit);
+
     let formattedValue = "";
     if (options.numeric) {
         formattedValue = durationParts
-            .filter((f) => f.type === "integer")
-            .map((f) => normalizeTimeStr(f.value))
+            .filter((d) => d.type === "integer")
+            .map((d) => normalizeTimeStr(d.value))
             .join(":");
     } else {
-        if (
-            duration.minutes === 0 &&
-            options.unit !== "minutes" &&
-            ((duration.hours === 0 && options.unit !== "hours") ||
-                (duration.seconds === 0 && options.unit !== "seconds"))
-        ) {
-            durationParts = durationParts.filter((d) => d.unit !== "minute");
+        let durationValue;
+        for (let u of new Set(durationUnits)) {
+            durationValue = durationParts.find((d) => d.unit === u && d.type === "integer").value;
+            if (normalizeTimeStr(durationValue) !== "0" || options.unit === `${u}s`) {
+                break;
+            }
+            durationParts = durationParts.filter((d) => d.unit !== u);
         }
+
+        for (let u of new Set(durationUnits.reverse())) {
+            durationValue = durationParts.find((d) => d.unit === u && d.type === "integer").value;
+            if (normalizeTimeStr(durationValue) !== "0" || options.unit === `${u}s`) {
+                break;
+            }
+            durationParts = durationParts.filter((d) => d.unit !== u);
+        }
+
         durationParts.forEach((d) => {
             formattedValue += d.value;
             if (d.type === "unit") {
@@ -476,7 +493,7 @@ function formatProperties(value, field) {
 export function formatReference(value, options) {
     return formatMany2one(
         value ? { id: value.resId, display_name: value.displayName } : false,
-        options
+        options,
     );
 }
 

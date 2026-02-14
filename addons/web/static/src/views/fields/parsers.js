@@ -8,11 +8,12 @@ import { durationUnitsRegex, normalizeTimeStr } from "../../core/l10n/time";
 
 /**
  * @typedef Duration
+ * @property {number} days
  * @property {number} hours
  * @property {number} minutes
  * @property {number} seconds
  *
- * @typedef {"hours"|"minutes"|"seconds"} UnitOfTime
+ * @typedef {"days"|"hours"|"minutes"|"seconds"} UnitOfTime
  */
 
 // -----------------------------------------------------------------------------
@@ -131,20 +132,43 @@ export function parseFloatTime(value) {
 /**
  *
  * Parse a string of a duration to float value based on unit
- * e.g.: 1h 30m in hours would be 1.5 
- * 
+ * e.g.: 1h 30m in hours would be 1.5
+ *
  * @param {string} value
  * @param {UnitOfTime} unit
  */
 export function parseFloatDuration(value, unit) {
     const duration = parseDuration(value, unit);
 
-    if (unit === "hours") {
-        return duration.hours + duration.minutes / 60 + duration.seconds / 3600;
-    } else if (unit === "minutes") {
-        return duration.hours * 60 + duration.minutes + duration.seconds / 60;
-    } else {
-        return duration.hours * 3600 + duration.minutes * 60 + duration.seconds;
+    switch (unit) {
+        case "days":
+            return (
+                duration.days +
+                duration.hours / 24 +
+                duration.minutes / 1440 +
+                duration.seconds / 3600
+            );
+        case "hours":
+            return (
+                duration.days * 24 +
+                duration.hours +
+                duration.minutes / 60 +
+                duration.seconds / 3600
+            );
+        case "minutes":
+            return (
+                duration.days * 1440 +
+                duration.hours * 60 +
+                duration.minutes +
+                duration.seconds / 60
+            );
+        default:
+            return (
+                duration.days * 86400 +
+                duration.hours * 3600 +
+                duration.minutes * 60 +
+                duration.seconds
+            );
     }
 }
 
@@ -153,7 +177,7 @@ export function parseFloatDuration(value, unit) {
  * Parse a string into object Duration. The string can take 3 formats.
  * - A single number that will be interpreted as the given unit.
  * - Numeric format as hh:mm:ss
- * - Human format as 12h 30m 45s (depends of the local)
+ * - Human format as 1d 12h 30m 45s (depends of the local)
  *
  * @param {string} value
  * @param {UnitOfTime} unit
@@ -162,6 +186,7 @@ export function parseFloatDuration(value, unit) {
 export function parseDuration(value, unit = "hours") {
     let isNegative;
     const duration = {
+        days: 0,
         hours: 0,
         minutes: 0,
         seconds: 0,
@@ -192,7 +217,7 @@ export function parseDuration(value, unit = "hours") {
         const result = value.split(":");
         let unitFound = result.length === 3;
         let i = 0;
-        for (const key of Object.keys(duration)) {
+        for (const key of Object.keys(duration).filter(d => d !== "days")) {
             if (!unitFound && key === unit) {
                 unitFound = true;
             }
@@ -205,14 +230,19 @@ export function parseDuration(value, unit = "hours") {
         value = "";
     }
 
-    // 12h 30m 45s format
+    // 1d 12h 30m 45s format
     else {
         const regexTimes = durationUnitsRegex();
 
         value = normalizeTimeStr(value, true);
         let temp;
-        if ((temp = value.match(regexTimes.hours))) {
+        if ((temp = value.match(regexTimes.days))) {
+            duration.days = parseInt(temp[1], 10);
+            value = value.replace(regexTimes.days, "");
+        }
+        if ((temp = value.match(regexTimes.hours) || value.match(/^(\d+$)/))) {
             duration.hours = parseInt(temp[1], 10);
+            value = value.replace(/^\d+$/, "");
             value = value.replace(regexTimes.hours, "");
         }
         if ((temp = value.match(regexTimes.minutes) || value.match(/^(\d+$)/))) {
@@ -263,7 +293,7 @@ export function parseInteger(value, { allowOperation = false } = {}) {
     }
     if (parsed < -2147483648 || parsed > 2147483647) {
         throw new InvalidNumberError(
-            `"${value}" is out of bounds (integers should be between -2,147,483,648 and 2,147,483,647)`
+            `"${value}" is out of bounds (integers should be between -2,147,483,648 and 2,147,483,647)`,
         );
     }
     return parsed;
@@ -304,7 +334,7 @@ export function parseMonetary(value, { allowOperation = false } = {}) {
     }
     value = value.trim();
     const startMatch = value.match(
-        new RegExp(`[\\d\\-+=]|${escapeRegExp(localization.decimalPoint)}`)
+        new RegExp(`[\\d\\-+=]|${escapeRegExp(localization.decimalPoint)}`),
     );
     if (startMatch) {
         value = value.substring(startMatch.index);

@@ -288,6 +288,7 @@ export const durationUnitsRegex = memoize(() => {
     const durationUnits = {};
     new Intl.DurationFormat(localization.locale, { style: "narrow" })
         .formatToParts({
+            days: 1,
             hours: 1,
             minutes: 1,
             seconds: 1,
@@ -298,6 +299,7 @@ export const durationUnitsRegex = memoize(() => {
         });
 
     const regexTimes = {
+        days: new RegExp("(\\d+)" + durationUnits.day),
         hours: new RegExp("(\\d+)" + durationUnits.hour),
         minutes: new RegExp("(\\d+)" + durationUnits.minute),
         seconds: new RegExp("(\\d+)" + durationUnits.second),

@@ -179,32 +179,36 @@ test("parseMonetary", () => {
 });
 
 test("parseDuration", () => {
-    expect(parseDuration("1")).toEqual({ hours: 1, minutes: 0, seconds: 0 });
-    expect(parseDuration("1:")).toEqual({ hours: 1, minutes: 0, seconds: 0 });
-    expect(parseDuration("1:25")).toEqual({ hours: 1, minutes: 25, seconds: 0 });
-    expect(parseDuration("1:25", "minutes")).toEqual({ hours: 0, minutes: 1, seconds: 25 });
-    expect(parseDuration("1:25:30")).toEqual({ hours: 1, minutes: 25, seconds: 30 });
-    expect(parseDuration("-1:30:20")).toEqual({ hours: -1, minutes: -30, seconds: -20 });
+    expect(parseDuration("1")).toEqual({ days: 0, hours: 1, minutes: 0, seconds: 0 });
+    expect(parseDuration("1", "minutes")).toEqual({ days: 0, hours: 0, minutes: 1, seconds: 0 });
+    expect(parseDuration("1:")).toEqual({ days: 0, hours: 1, minutes: 0, seconds: 0 });
+    expect(parseDuration("1:25")).toEqual({ days: 0, hours: 1, minutes: 25, seconds: 0 });
+    expect(parseDuration("1:25", "minutes")).toEqual({ days: 0, hours: 0, minutes: 1, seconds: 25 });
+    expect(parseDuration("1:25:30")).toEqual({ days: 0, hours: 1, minutes: 25, seconds: 30 });
+    expect(parseDuration("-1:30:20")).toEqual({ days: 0, hours: -1, minutes: -30, seconds: -20 });
 
-    expect(parseDuration("1h 30m 45s")).toEqual({ hours: 1, minutes: 30, seconds: 45 });
-    expect(parseDuration("1h 45s")).toEqual({ hours: 1, minutes: 0, seconds: 45 });
-    expect(parseDuration("25s 30m 1h")).toEqual({ hours: 1, minutes: 30, seconds: 25 });
-    expect(parseDuration("25s 40s 55s")).toEqual({ hours: 0, minutes: 0, seconds: 25 });
-    expect(parseDuration("1h30")).toEqual({ hours: 1, minutes: 30, seconds: 0 });
-    expect(parseDuration("-1h 30m 20s")).toEqual({ hours: -1, minutes: -30, seconds: -20 });
+    expect(parseDuration("1h 30m 45s")).toEqual({ days: 0, hours: 1, minutes: 30, seconds: 45 });
+    expect(parseDuration("1h 45s")).toEqual({ days: 0, hours: 1, minutes: 0, seconds: 45 });
+    expect(parseDuration("25s 30m 1h")).toEqual({ days: 0, hours: 1, minutes: 30, seconds: 25 });
+    expect(parseDuration("25s 40s 55s")).toEqual({ days: 0, hours: 0, minutes: 0, seconds: 25 });
+    expect(parseDuration("1h30")).toEqual({ days: 0, hours: 1, minutes: 30, seconds: 0 });
+    expect(parseDuration("1d 30")).toEqual({ days: 1, hours: 30, minutes: 0, seconds: 0 });
+    expect(parseDuration("2d 1h30")).toEqual({ days: 2, hours: 1, minutes: 30, seconds: 0 });
+    expect(parseDuration("-1h 30m 20s")).toEqual({ days: 0, hours: -1, minutes: -30, seconds: -20 });
 
-    expect(parseDuration("qwerwqer")).toEqual({ hours: 0, minutes: 0, seconds: 0 });
+    expect(parseDuration("qwerwqer")).toEqual({ days: 0, hours: 0, minutes: 0, seconds: 0 });
 
     clearMemoizeCaches();
     localization.locale = "fr-FR";
-    expect(parseDuration("2h 5m 30s")).toEqual({ hours: 2, minutes: 5, seconds: 30 });
-    expect(parseDuration("2h 5min 30s")).toEqual({ hours: 2, minutes: 5, seconds: 30 });
+    expect(parseDuration("2h 5m 30s")).toEqual({ days: 0, hours: 2, minutes: 5, seconds: 30 });
+    expect(parseDuration("2h 5min 30s")).toEqual({ days: 0, hours: 2, minutes: 5, seconds: 30 });
 
     clearMemoizeCaches();
     localization.locale = "zh-CN";
-    expect(parseDuration("2小时 5分钟 30秒")).toEqual({ hours: 2, minutes: 5, seconds: 30 });
+    expect(parseDuration("2小时 5分钟 30秒")).toEqual({ days: 0, hours: 2, minutes: 5, seconds: 30 });
 
     clearMemoizeCaches();
     localization.locale = "ar-SY";
-    expect(parseDuration("٢ س ٥ د ٣٠ ث")).toEqual({ hours: 2, minutes: 5, seconds: 30 });
+    expect(parseDuration("٢ س ٥ د ٣٠ ث")).toEqual({ days: 0, hours: 2, minutes: 5, seconds: 30 });
+    expect(parseDuration("١ي ٢س ٥د ٣٠ث")).toEqual({ days: 1, hours: 2, minutes: 5, seconds: 30 });
 });

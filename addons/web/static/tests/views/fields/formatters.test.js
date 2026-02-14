@@ -251,8 +251,17 @@ test("formatDuration", () => {
     expect(formatDuration({ minutes: -30 })).toBe("-0h 30m");
     expect(formatDuration({ minutes: -30 }, { unit: "minutes" })).toBe("-30m");
 
+
+    expect(formatDuration({ hours: 36 })).toBe("1d 12h");
+    expect(formatDuration({ days: 1, hours: 12 })).toBe("1d 12h");
+    expect(formatDuration({ days: 1, hours: 36 })).toBe("2d 12h");
+    expect(formatDuration({ hours: 24 })).toBe("1d 0h");
+    expect(formatDuration({ hours: 24 }, { unit: "days" })).toBe("1d");
+    expect(formatDuration({ seconds: 30 }, { unit: "days" })).toBe("0d 0h 0m 30s");
+
     const options = { numeric: true };
     expect(formatDuration({ hours: 3.5 }, options)).toBe("3:30:00");
+    expect(formatDuration({ hours: 36 }, options)).toBe("36:00:00");
     expect(formatDuration({ hours: 3, seconds: 30 }, options)).toBe("3:00:30");
     expect(formatDuration({ minutes: 3, seconds: 30 }, {...options, unit: "minutes"})).toBe("0:03:30");
     expect(formatDuration({ hours: 0.25 }, options)).toBe("0:15:00");
@@ -275,6 +284,7 @@ test("formatDuration special cases", () => {
 
     localization.locale = "ar-SY";
     expect(formatDuration({ hours: 2, minutes: 5, seconds: 30 })).toBe("٢س ٥د ٣٠ث");
+    expect(formatDuration({ days: 1, hours: 2, minutes: 5, seconds: 30 })).toBe("١ي ٢س ٥د ٣٠ث");
     expect(formatDuration({ hours: 2, minutes: 5, seconds: 30 }, { numeric: true })).toBe(
         "2:05:30"
     );
