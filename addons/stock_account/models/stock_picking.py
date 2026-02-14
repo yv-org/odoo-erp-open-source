@@ -16,7 +16,7 @@ class StockPicking(models.Model):
             return
         for picking in self:
             if picking._is_date_in_lock_period():
-                raise ValidationError(self.env._("You cannot modify the scheduled date of this operation because it falls within a locked fiscal period."))
+                raise ValidationError(self.env._("You cannot modify the scheduled date of operation %s because it falls within a locked fiscal period.", picking.display_name))
 
     def _compute_is_date_editable(self):
         super()._compute_is_date_editable()

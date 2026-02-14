@@ -158,6 +158,11 @@ class StockMove(models.Model):
         }
         return action
 
+    def _action_assign(self, force_qty=False):
+        """Prevents assigning stock to moves in a locked period, as calculated from the picking_id."""
+        valid_moves = self.filtered(lambda m: not m.picking_id or not m.picking_id._is_date_in_lock_period())
+        super(StockMove, valid_moves)._action_assign()
+
     def _action_done(self, cancel_backorder=False):
         # Use _is_out() instead of is_out since the move is not done
         # It's called before action_done since we need the current fifo
