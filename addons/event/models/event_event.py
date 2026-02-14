@@ -13,7 +13,7 @@ from odoo import _, api, Command, fields, models, tools
 from odoo.addons.base.models.res_partner import _tz_get
 from odoo.exceptions import UserError, ValidationError
 from odoo.osv import expression
-from odoo.tools import format_date, format_datetime, format_time, frozendict
+from odoo.tools import format_date, format_datetime, format_time, frozendict, html_escape
 from odoo.tools.mail import is_html_empty, html_to_inner_content
 from odoo.tools.misc import formatLang
 from odoo.tools.translate import html_translate
@@ -763,6 +763,9 @@ class EventEvent(models.Model):
             cal_event.add('dtend').value = event.date_end.astimezone(pytz.timezone(event.date_tz))
             cal_event.add('summary').value = event.name
             cal_event.add('description').value = event._get_external_description()
+            xalt = cal_event.add('X-ALT-DESC') #Particularly used by outlook to support appropriate formatting from html to text
+            xalt.value = f'<div style="white-space: pre-wrap;"><a href="{event.event_register_url}">{html_escape(event.name)}</a></div><div>{event.description}</div>'
+            xalt.params['FMTTYPE'] = ['text/html']
             if event.address_id:
                 cal_event.add('location').value = event.address_inline
 
