@@ -5375,6 +5375,40 @@ class TestMrpOrder(TestMrpCommon):
         mo = mo_form.save()
         self.assertEqual(len(mo.workorder_ids), 1)
 
+    def test_workorder_duplication_on_bom_change_and_qty_edit(self):
+        product = self.env['product.product'].create({
+            'name': 'Test Finished Product',
+            'is_storable': True,
+        })
+        workcenter = self.env['mrp.workcenter'].create({'name': 'Assembly Line'})
+        operation_vals = [Command.create({
+            'name': 'Manual Assembly',
+            'workcenter_id': workcenter.id,
+            'time_cycle': 60,
+            'sequence': 1,
+        })]
+
+        bom_empty, bom_with_ops = self.env['mrp.bom'].create([{
+            'product_tmpl_id': product.product_tmpl_id.id,
+            'product_qty': 1.0,
+            'operation_ids': vals,
+        } for vals in ([], operation_vals)])
+
+        mo = Form(self.env['mrp.production'])
+        mo.product_id = product
+        mo.bom_id = bom_empty
+        mo = mo.save()
+
+        with Form(mo) as mo_form:
+            mo_form.bom_id = bom_with_ops
+            self.assertEqual(len(mo_form.workorder_ids), 1, "Should have 1 workorder after selecting valid BoM")
+
+            mo_form.product_qty = 10.0
+            self.assertEqual(len(mo_form.workorder_ids), 1, "Workorder count duplicated after qty change! Got %s" % len(mo_form.workorder_ids))
+
+            mo_form.bom_id = bom_empty
+            self.assertEqual(len(mo_form.workorder_ids), 0, "Workorders should be removed when switching to empty BoM")
+
 
 @tagged('-at_install', 'post_install')
 class TestTourMrpOrder(HttpCase):
