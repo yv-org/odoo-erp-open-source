@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="action_report_generated_purchase_document" model="ir.actions.report">
+        <field name="name">Generated Purchase Document</field>
+        <field name="model">account.move</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">account_edi_ubl_cii.generated_purchase_document</field>
+        <field name="report_file">account_edi_ubl_cii.generated_purchase_document</field>
+    </record>
+</odoo>
