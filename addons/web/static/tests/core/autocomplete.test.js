@@ -14,6 +14,7 @@ import {
     queryOne,
     queryRect,
     runAllTimers,
+    tick,
 } from "@odoo/hoot-dom";
 import { Component, useState, xml } from "@odoo/owl";
 
@@ -87,6 +88,42 @@ test("can be rendered", async () => {
     expect(queryAllAttributes(".dropdown-item", "role")).toEqual(["option", "option"]);
     expect(queryAllAttributes(".dropdown-item", "aria-selected")).toEqual(["true", "false"]);
     expect(".o-autocomplete--input").toHaveAttribute("aria-activedescendant", dropdownItemIds[0]);
+});
+
+test("select option with onChange", async () => {
+    class Parent extends Component {
+        static components = { AutoComplete };
+        static template = xml`<AutoComplete value="state.value" sources="sources" onChange.bind="onChange" />`;
+        static props = [];
+
+        state = useState({ value: "" });
+        sources = buildSources(() => [
+            item("/contactus", this.onSelect.bind(this)),
+            item("/contactus-thank-you", this.onSelect.bind(this)),
+        ]);
+
+        onChange({ inputValue }) {
+            this.state.value = inputValue;
+        }
+
+        onSelect(option) {
+            this.state.value = option.label;
+            expect.step(option.label);
+        }
+    }
+
+    await mountWithCleanup(Parent);
+
+    await contains(".o-autocomplete input").edit("/", { confirm: false });
+    await runAllTimers();
+    expect(".o-autocomplete .dropdown-menu").toHaveCount(1);
+
+    await pointerDown(".o-autocomplete--dropdown-item");
+    await tick();
+    await pointerUp(".o-autocomplete--dropdown-item");
+
+    expect(".o-autocomplete input").toHaveValue("/contactus");
+    expect.verifySteps(["/contactus"]);
 });
 
 test("select option", async () => {

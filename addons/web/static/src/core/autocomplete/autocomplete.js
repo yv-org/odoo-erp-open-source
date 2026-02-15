@@ -24,6 +24,7 @@ export class AutoComplete extends Component {
             },
         },
         placeholder: { type: String, optional: true },
+        title: { type: String, optional: true },
         autocomplete: { type: String, optional: true },
         autoSelect: { type: Boolean, optional: true },
         resetOnSelect: { type: Boolean, optional: true },
@@ -46,6 +47,7 @@ export class AutoComplete extends Component {
     static defaultProps = {
         value: "",
         placeholder: "",
+        title: "",
         autocomplete: "new-password",
         autoSelect: false,
         dropdown: true,
@@ -113,7 +115,10 @@ export class AutoComplete extends Component {
         this.hotkeysToRemove = [];
 
         onWillUpdateProps((nextProps) => {
-            if (this.props.value !== nextProps.value || this.forceValFromProp) {
+            if (
+                (this.props.value !== nextProps.value && this.state.value !== nextProps.value) ||
+                this.forceValFromProp
+            ) {
                 this.forceValFromProp = false;
                 if (!this.inEdition) {
                     this.state.value = nextProps.value;

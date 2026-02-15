@@ -728,20 +728,11 @@ export function useInputBuilderComponent({
         userInputValue = getValueWithDefault(userInputValue, defaultValue, formatRawValue);
         const rawValue = parseDisplayValue(userInputValue);
         if (reload) {
-            callOperation(operationWithReload, {
-                userInputValue: rawValue,
-                operationParams: {
-                    withLoadingEffect: withLoadingEffect,
-                    canTimeout: canTimeout,
-                },
-            });
+            callOperation(operationWithReload, { userInputValue: rawValue });
         } else {
             callOperation(applyOperation.commit, {
                 userInputValue: rawValue,
-                operationParams: {
-                    withLoadingEffect: withLoadingEffect,
-                    canTimeout: canTimeout,
-                },
+                withLoadingEffect: withLoadingEffect,
             });
         }
         if (rawValue === null || (rawValue === defaultValue && rawValue === state.value)) {
