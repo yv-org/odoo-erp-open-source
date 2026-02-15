@@ -523,3 +523,17 @@ class TestProjectBase(TestProjectCommon):
         task.active = False
         copy_task2 = task.copy()
         self.assertTrue(copy_task2.active, "Archived task should be active when duplicating an archived task")
+
+    def test_archived_subtask_not_copied_during_parent_task_duplication(self):
+        parent = self.env['project.task'].create({
+            'name': 'Parent Task',
+            'project_id': self.project_pigs.id,
+            'child_ids': [
+                Command.create({
+                    'name': 'Archived Subtask',
+                    'project_id': self.project_pigs.id,
+                    'active': False,
+                }),
+            ],
+        })
+        self.assertFalse(parent.copy().child_ids, "Archived subtask should not be copied")
