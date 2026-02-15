@@ -36,7 +36,9 @@ class ProductProduct(models.Model):
             products = products.read(fields=res['fields'], load=False)
             self._process_pos_ui_product_product(products, config_id)
 
-            data['pos.session']['data'][0]['_pos_special_products_ids'] += [product.id for product in reward_products if product.id not in [p["id"] for p in res['data']]]
+            product_ids_to_hide = reward_products - self.env['product.product'].browse(classic_product_ids)
+            product_ids_to_hide = product_ids_to_hide - product_ids_to_hide.filtered_domain(self._load_pos_data_domain(data))
+            data['pos.session']['data'][0]['_pos_special_products_ids'] += product_ids_to_hide.ids
 
             # Identify special loyalty products (e.g., gift cards, e-wallets) to be displayed in the POS
             data['pos.session']['data'][0]['_pos_special_display_products_ids'] = trigger_products.ids
