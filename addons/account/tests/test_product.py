@@ -90,3 +90,52 @@ class TestProduct(AccountTestInvoicingCommon):
         })
 
         self.assertEqual(product.taxes_id, tax_new, "The branch company default tax shouldn't be set if we set a different tax on the product from the parent company.")
+
+    def test_product_category_parent_account_fallback(self):
+        """When no account is set on a product category, accounts should be inherited from parent categories.
+        Also covers the case where income and expense are defined at different hierarchy levels.
+        """
+        grandparent_income = self.copy_account(self.company_data['default_account_revenue'])
+        child_expense = self.copy_account(self.company_data['default_account_expense'])
+
+        grandparent_categ = self.env['product.category'].create({
+            'name': 'Grandparent Category',
+            'property_account_income_categ_id': grandparent_income.id,
+        })
+        parent_categ = self.env['product.category'].create({
+            'name': 'Parent Category',
+            'parent_id': grandparent_categ.id,
+            'property_account_income_categ_id': False,
+            'property_account_expense_categ_id': False,
+        })
+        child_categ = self.env['product.category'].create({
+            'name': 'Child Category',
+            'parent_id': parent_categ.id,
+            'property_account_income_categ_id': False,
+            'property_account_expense_categ_id': child_expense.id,
+        })
+
+        product = self.env['product.product'].create({
+            'name': 'Test Product',
+            'categ_id': child_categ.id,
+        })
+
+        # Verify customer invoice uses grandparent's income account
+        invoice_form = Form(self.env['account.move'].with_context(default_move_type='out_invoice'))
+        invoice_form.partner_id = self.partner_a
+        with invoice_form.invoice_line_ids.new() as line:
+            line.product_id = product
+        invoice = invoice_form.save()
+        invoice_line = invoice.invoice_line_ids.filtered(lambda l: l.display_type == 'product')
+        self.assertEqual(invoice_line.account_id, grandparent_income,
+            "Customer invoice line should use grandparent category's income account")
+
+        # Verify vendor bill uses child's expense account
+        bill_form = Form(self.env['account.move'].with_context(default_move_type='in_invoice'))
+        bill_form.partner_id = self.partner_a
+        with bill_form.invoice_line_ids.new() as line:
+            line.product_id = product
+        bill = bill_form.save()
+        bill_line = bill.invoice_line_ids.filtered(lambda l: l.display_type == 'product')
+        self.assertEqual(bill_line.account_id, child_expense,
+            "Vendor bill line should use child category's expense account")
