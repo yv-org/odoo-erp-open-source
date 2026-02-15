@@ -1101,3 +1101,63 @@ class TestPurchase(AccountTestInvoicingCommon):
             uom_test.unlink()
 
         self.assertEqual(po.order_line[0].product_uom_id, uom_test)
+
+    def test_purchase_order_analytic_distribution_search_is_set(self):
+        analytic_plan = self.env['account.analytic.plan'].create({'name': 'Plan'})
+        sales_aa = self.env['account.analytic.account'].create({
+            'name': 'Sales Analytic Account',
+            'plan_id': analytic_plan.id,
+        })
+
+        po_set = self.env['purchase.order'].create({
+            'partner_id': self.partner_a.id,
+            'order_line': [
+                Command.create({
+                    'product_id': self.product_a.id,
+                    'price_unit': 100.0,
+                    'analytic_distribution': {str(sales_aa.id): 100},
+                })
+            ]
+        })
+
+        po_not_set = self.env['purchase.order'].create({
+            'partner_id': self.partner_a.id,
+            'order_line': [
+                Command.create({
+                    'product_id': self.product_a.id,
+                    'price_unit': 100.0,
+                    'analytic_distribution': False,
+                })
+            ]
+        })
+
+        po_mixed = self.env['purchase.order'].create({
+            'partner_id': self.partner_a.id,
+            'order_line': [
+                Command.create({
+                    'product_id': self.product_a.id,
+                    'price_unit': 100.0,
+                    'analytic_distribution': {str(sales_aa.id): 100},
+                }),
+                Command.create({
+                    'product_id': self.product_b.id,
+                    'price_unit': 100.0,
+                    'analytic_distribution': False,
+                })
+            ]
+        })
+
+        all_pos = po_set + po_not_set + po_mixed
+        base_domain_po = [('id', 'in', all_pos.ids)]
+
+        res_po_set = self.env['purchase.order'].search(base_domain_po + [
+            ('order_line.analytic_distribution', '!=', False)
+        ])
+        self.assertEqual(res_po_set, po_set + po_mixed,
+            "PO Search 'Is Set' failed: Should find Full and Mixed POs")
+
+        res_po_not_set = self.env['purchase.order'].search(base_domain_po + [
+            ('order_line.analytic_distribution', '=', False)
+        ])
+        self.assertEqual(res_po_not_set, po_not_set + po_mixed,
+            "PO Search 'Is Not Set' failed: Should find Empty and Mixed POs")

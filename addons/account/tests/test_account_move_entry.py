@@ -1351,3 +1351,73 @@ class TestAccountMove(AccountTestInvoicingCommon):
         }])
         move.line_ids.account_id = shared_account
         move.action_post()
+
+    def test_journal_entry_analytic_distribution_search_is_set(self):
+        """
+            Verify searching on analytic_distribution with 'is set', 'is not set'.
+        """
+        analytic_plan = self.env['account.analytic.plan'].create({'name': 'Plan'})
+        analytic_account = self.env['account.analytic.account'].create({
+            'name': "Test Account",
+            'plan_id': analytic_plan.id,
+        })
+        move_set = self.env['account.move'].create({
+            'move_type': 'out_invoice',
+            'partner_id': self.partner_a.id,
+            'date': '2023-01-01',
+            'invoice_line_ids': [
+                Command.create({
+                    'product_id': self.product_a.id,
+                    'price_unit': 100.0,
+                    'analytic_distribution': {str(analytic_account.id): 100},
+                })
+            ]
+        })
+
+        move_not_set = self.env['account.move'].create({
+            'move_type': 'out_invoice',
+            'partner_id': self.partner_a.id,
+            'date': '2023-01-02',
+            'invoice_line_ids': [
+                Command.create({
+                    'product_id': self.product_a.id,
+                    'price_unit': 200.0,
+                    'analytic_distribution': False,
+                })
+            ]
+        })
+
+        move_mixed = self.env['account.move'].create({
+            'move_type': 'out_invoice',
+            'partner_id': self.partner_a.id,
+            'date': '2023-01-03',
+            'invoice_line_ids': [
+                Command.create({
+                    'product_id': self.product_a.id,
+                    'price_unit': 300.0,
+                    'analytic_distribution': {str(analytic_account.id): 100},
+                }),
+                Command.create({
+                    'product_id': self.product_b.id,
+                    'price_unit': 400.0,
+                    'analytic_distribution': False,
+                })
+            ]
+        })
+
+        (move_set + move_not_set + move_mixed).action_post()
+
+        all_moves = move_set + move_not_set + move_mixed
+        base_domain = [('id', 'in', all_moves.ids)]
+
+        res_moves_set = self.env['account.move'].search(base_domain + [
+            ('invoice_line_ids.analytic_distribution', '!=', False)
+        ])
+        self.assertEqual(res_moves_set, move_set + move_mixed,
+            "Move Search 'Is Set' failed: Should find Full and Mixed moves")
+
+        res_moves_not_set = self.env['account.move'].search(base_domain + [
+            ('invoice_line_ids.analytic_distribution', '=', False)
+        ])
+        self.assertEqual(res_moves_not_set, move_not_set + move_mixed,
+            "Move Search 'Is Not Set' failed: Should find Empty and Mixed moves")
