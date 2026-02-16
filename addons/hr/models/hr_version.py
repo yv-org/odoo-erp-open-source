@@ -639,6 +639,20 @@ class HrVersion(models.Model):
             resources_per_tz[ZoneInfo(version._get_tz())] |= version.employee_id.resource_id
         return dict(resources_per_tz)
 
+    def _get_days_per_week(self):
+        self.ensure_one()
+        if self.resource_calendar_id:
+            return self.resource_calendar_id._get_days_per_week()
+        return 5
+
+    def _get_hours_per_week(self):
+        self.ensure_one()
+        if self.resource_calendar_id:
+            return self.resource_calendar_id._get_hours_per_week()
+        elif self.is_flexible:
+            return self.hours_per_week
+        return self.company_id.resource_calendar_id._get_hours_per_week()
+
     def action_open_version(self):
         self.ensure_one()
 
