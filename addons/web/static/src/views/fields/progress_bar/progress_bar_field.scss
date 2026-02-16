@@ -1,26 +1,17 @@
 .o_progressbar {
-    .o_progress {
-        width: 100px;
-        height: 15px;
-        border: 1px solid $o-gray-300;
-        background-color: $o-view-background-color;
+    color: $body-color;
+
+    .progress {
+        --progress-height: #{map-get($spacers, 2)};
+        --progress-flex-basis: 150px;
+        --progress-min-width: 35px;
+
+        flex-basis: var(--progress-flex-basis);
+        min-width: var(--progress-min-width);
     }
 
     .o_progressbar_value input {
-        // Prevent the input to grow and deteriorate the visibility
-        width: 45px;
-        min-width: 45px;
-        transition: width .2s;
-    }
-}
-
-.o_form_view {
-    .o_progressbar_value input {
-        &:focus-within {
-            // To improve the edition of the value, the
-            // input grows to the full available width
-            width: 100%;
-        }
+        margin-top: $input-border-width;
     }
 }
 
@@ -29,23 +20,18 @@
         text-align: left !important;
     }
 
-    .o_data_cell {
-        .o_progressbar {
-            // Force progress bars to respect table's layout
-            display: table-row;
-            justify-content: start;
-            .o_rtl & {
-                justify-content: flex-end;
-                text-align: right;
+    .o_data_cell .o_progressbar {
+        .o_rtl & {
+            justify-content: flex-end;
+            text-align: right;
+        }
+        .o_progressbar_value {
+            span {
+                min-width: 1.5rem;
+                text-align: end;
             }
-            .o_progressbar_value {
-                span {
-                    min-width: 1.5rem;
-                    text-align: end;
-                }
-                span:last-child{
-                    text-align: start;
-                }
+            span:last-child{
+                text-align: start;
             }
         }
     }
