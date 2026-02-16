@@ -74,6 +74,7 @@ from odoo.sql_db import Cursor, Savepoint
 from odoo.tools import SQL, DotDict, config, float_compare, mute_logger, profiler
 from odoo.tools.mail import single_email_re
 from odoo.tools.misc import diff_zip, find_in_path, lower_logging
+from odoo.tools.safe_eval import SafeWhitelist
 from odoo.tools.xml_utils import _validate_xml
 
 import odoo.addons.base
@@ -2829,3 +2830,8 @@ class freeze_time:
 
 
 freezegun.freeze_time = freeze_time
+
+SafeWhitelist.add_class(('freezegun', 'api', ('FakeDatetime', 'FakeDate')))
+SafeWhitelist.add_instance(('odoo', 'sql_db', 'TestCursor'))
+SafeWhitelist.add_instance(('odoo', 'tests', '*'))
+SafeWhitelist.add_instance(('unittest', 'mock', ('Mock', 'MagicMock')))

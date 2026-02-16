@@ -14,24 +14,75 @@ condition/math builtins.
 #  - http://code.activestate.com/recipes/286134/
 #  - safe_eval in lp:~xrg/openobject-server/optimize-5.0
 #  - safe_eval in tryton http://hg.tryton.org/hgwebdir.cgi/trytond/rev/bbb5f73319ad
+import ast
+import contextvars
 import dis
 import functools
+import gc
+import itertools
 import logging
+import os
+import re
+import signal
 import sys
 import types
 import typing
 import zoneinfo
+from collections import defaultdict, OrderedDict
+from enum import StrEnum
+from json.encoder import c_make_encoder
 from opcode import opmap, opname
 from types import CodeType
+from weakref import WeakKeyDictionary
 
 import werkzeug
 from psycopg2 import OperationalError
 
 import odoo.exceptions
+from .func import lazy
+from .misc import OrderedSet
 
 unsafe_eval = eval
 
 __all__ = ['const_eval', 'safe_eval']
+
+_logger = logging.getLogger(__name__)
+_logger_runtime = logging.getLogger(f'{__name__}.runtime')
+
+
+class UnsafePolicy(StrEnum):
+    DISABLE = 'disable'
+    LOG = 'log'
+    RAISE = 'raise'
+    TERMINATE = 'terminate'
+
+    def __bool__(self):
+        return self is not UnsafePolicy.DISABLE
+
+
+try:
+    UNSAFE_POLICY = UnsafePolicy(os.getenv('ODOO_UNSAFE_POLICY', UnsafePolicy.LOG).lower())
+except ValueError:
+    UNSAFE_POLICY = UnsafePolicy.LOG
+
+if UNSAFE_POLICY and c_make_encoder is None:
+    _logger_runtime.warning(
+        "Unsafe object policy '%s' is configured, but it is not supported on this runtime "
+        "(missing native encoder). The policy will be ignored.",
+        UNSAFE_POLICY,
+    )
+    UNSAFE_POLICY = UnsafePolicy.DISABLE
+
+
+class UnsafeObjectError(BaseException):
+
+    def __init__(self, obj):
+        super().__init__(
+            'Unsafe object access (type %r): %r (path: %s)' % (
+                type(obj), obj, SafeWhitelist.get_full_path(obj),
+            ),
+        )
+
 
 # The time module is usually already provided in the safe_eval environment
 # but some code, e.g. datetime.datetime.now() (Windows/Python 2.5.2, bug
@@ -186,8 +237,6 @@ _SAFE_OPCODES = _EXPR_OPCODES.union(to_opcodes([
 ])) - _BLACKLIST
 
 
-_logger = logging.getLogger(__name__)
-
 def assert_no_dunder_name(code_obj, expr):
     """ assert_no_dunder_name(code_obj, expr) -> None
 
@@ -255,12 +304,20 @@ def compile_codeobj(expr: str, /, filename: str = '<unknown>', mode: typing.Lite
     try:
         if mode == 'eval':
             expr = expr.strip()  # eval() does not like leading/trailing whitespace
-        code_obj = compile(expr, filename or '', mode)
+
+        if UNSAFE_POLICY:
+            tree = ast.parse(expr.strip(), mode=mode)
+            tree = SafeTransformer.visit(tree)
+            code_obj = compile(tree, filename or '', mode)
+            monitoring_codeobj(code_obj)
+            return code_obj
+
+        return compile(expr, filename or '', mode)
+
     except (SyntaxError, TypeError, ValueError):
         raise
     except Exception as e:
         raise ValueError('%r while compiling\n%r' % (e, expr))
-    return code_obj
 
 
 def const_eval(expr):
@@ -400,7 +457,7 @@ def safe_eval(expr, /, context=None, *, mode="eval", filename=None):
     except _BUBBLEUP_EXCEPTIONS:
         raise
 
-    except Exception as e:
+    except (Exception, UnsafeObjectError) as e:  # noqa: BLE001
         raise ValueError('%r while evaluating\n%r' % (e, expr))
 
     finally:
@@ -484,3 +541,419 @@ dateutil = wrap_module(dateutil, {
 json = wrap_module(__import__('json'), ['loads', 'dumps'])
 time = wrap_module(__import__('time'), ['time', 'strptime', 'strftime', 'sleep'])
 dateutil.tz.gettz = zoneinfo.ZoneInfo
+
+
+# Runtime verification of arbitrary code execution in safe eval is
+# performed using three objects (singletons):
+# - SafeTransformer:
+#       modifies the code to use the `__CALL__` function for each
+#       function call
+# - SafeEncoder:
+#       attempts to serialize the objects used during a call
+# - SafeWhitelist:
+#       used during serialization if the objects need to be verified
+
+
+def __CALL__(callee, /, *args, **kwargs):
+    try:
+        SafeEncoder.encode((callee, args, kwargs))
+    except UnsafeObjectError as e:
+        _logger_runtime.warning(e)
+        if UNSAFE_POLICY == UnsafePolicy.RAISE:
+            raise
+        if UNSAFE_POLICY == UnsafePolicy.TERMINATE:
+            os.kill(os.getpid(), signal.SIGKILL)
+    return callee(*args, **kwargs)
+
+
+class _Singleton:
+
+    def __new__(cls):
+        if hasattr(cls, '_instance'):
+            raise AssertionError(f"{cls} is a singleton")
+        cls._instance = super().__new__(cls)
+        return cls._instance
+
+
+class _SafeTransformer(_Singleton, ast.NodeTransformer):
+
+    def visit_Call(self, node):
+        """
+        Transforms:
+            func(*args, **kwargs)
+
+        Into:
+            CALL_ID(func, *args, **kwargs)
+        """
+        self.generic_visit(node)
+        call = ast.Call(
+            func=ast.Name(id=CALL_ID, ctx=ast.Load()),
+            args=[node.func, *node.args],
+            keywords=node.keywords)
+        ast.copy_location(call, node)
+        ast.copy_location(call.func, node)
+        return call
+
+    def visit_FunctionDef(self, node):
+        """
+        Transforms:
+            @decorator_A
+            @decorator_B
+            def func():
+                pass
+
+        Into:
+            def func():
+                pass
+            func = CALL_ID(decorator_B, func)
+            func = CALL_ID(decorator_A, func)
+        """
+        self.generic_visit(node)
+        stmts = [node]
+        while node.decorator_list and (decorator := node.decorator_list.pop()):
+            call = ast.Call(
+                func=ast.Name(id=CALL_ID, ctx=ast.Load()),
+                args=[decorator, ast.Name(id=node.name, ctx=ast.Load())],
+                keywords=[],
+            )
+            assign = ast.Assign(
+                targets=[ast.Name(id=node.name, ctx=ast.Store())],
+                value=call,
+            )
+            ast.copy_location(call, node)
+            ast.copy_location(call.func, node)
+            ast.copy_location(call.args[1], node)
+            ast.copy_location(assign, node)
+            ast.copy_location(assign.targets[0], node)
+            stmts.append(assign)
+        return stmts
+
+
+class _SafeEncoder(_Singleton):
+
+    MAPPINGS = frozenset((dict, defaultdict, OrderedDict, types.MappingProxyType))
+    SEQUENCES = frozenset((list, tuple, set, frozenset, OrderedSet))
+
+    def __init__(self):
+        self.encoder_ctx = contextvars.ContextVar('encoder_ctx')  # Encoder must be thread safe (because of the markers structure)
+        self.defaults: WeakKeyDictionary[type, typing.Callable | None] = WeakKeyDictionary()
+        # Add defaults
+        self.defaults.update(dict.fromkeys(_SafeWhitelist.TRUSTED_TYPES, None))  # Optimization to save time when serializing these types
+        self.defaults.update(dict.fromkeys(self.SEQUENCES, list))
+        self.defaults.update(dict.fromkeys(self.MAPPINGS, dict))
+        self.defaults[type] = self._default_class
+        self.defaults[types.ModuleType] = self._default_module
+        self.defaults[types.BuiltinFunctionType] = self._default_builtin_function
+        self.defaults[types.BuiltinMethodType] = self._default_builtin_function
+        self.defaults[types.FunctionType] = self._default_function
+        self.defaults[types.MethodType] = self._default_function
+        self.defaults[types.MethodDescriptorType] = self._default_descriptor
+        self.defaults[functools.partial] = self._default_partial
+        self.defaults[lazy] = self._default_lazy
+        self.defaults[type(reversed([]))] = self._default_simple_iterator
+        d = {}
+        self.defaults[type(d.items())] = list
+        self.defaults[type(d.keys())] = list
+        self.defaults[type(d.values())] = list
+        d = OrderedDict()
+        self.defaults[type(d.items())] = list
+        self.defaults[type(d.keys())] = list
+        self.defaults[type(d.values())] = list
+        self.defaults[types.GeneratorType] = None  # TODO: Make the default (to listen for the yield event)
+
+    @property
+    def _encoder(self):
+        try:
+            encoder = self.encoder_ctx.get()
+        except LookupError:
+            # markers, default, encoder, indent, key_separator, item_separator, sort_keys, skipkeys, allow_nan
+            encoder = c_make_encoder({}, self._default, lambda x: '', None, '', '', False, False, False)
+            self.encoder_ctx.set(encoder)
+        encoder.markers.clear()
+        return encoder
+
+    def encode(self, obj) -> None:
+        """
+        Perform a safety encoding on the given object to determine if it is
+        considered "safe" according to the rules defined in `SafeWhitelist`.
+
+        This method attempts to encode the object using a JSON encoder,
+        which validates the object's type and contents recursively.
+
+        :param obj: The object to be checked for safety.
+        :raises UnsafeObjectError: If the object or any nested element is
+                                   determined to be unsafe.
+        """
+        try:
+            self._encoder(obj, 0)
+            return
+        except (ValueError, TypeError, KeyError):
+            pass
+
+        stack = [obj]
+        seen = set()
+        while stack:
+            o = stack.pop()
+            if (id_o := id(o)) in seen:
+                continue
+            seen.add(id_o)
+            try:
+                self._encoder(o, 0)
+            except (ValueError, TypeError, KeyError) as e:
+                collection_o = self._default(o)
+                if type(collection_o) in self.MAPPINGS:
+                    stack.extend(collection_o.keys())
+                    stack.extend(collection_o.values())
+                    continue
+                if type(collection_o) in self.SEQUENCES:
+                    stack.extend(collection_o)
+                    continue
+                # Serialisation failure
+                _logger_runtime.warning('_json.c_make_encoder: %s %r', e, o)
+
+    def _default(self, obj):
+        """ Dispatch to the default check-serialisation function of `obj`. """
+        t_obj = type(obj)
+        try:
+            default_ = self.defaults[t_obj]
+        except KeyError:
+            if issubclass(t_obj, type):
+                default_ = self._default_class
+            else:
+                default_ = self._default_instance
+            self.defaults[t_obj] = default_
+
+        if not default_:
+            return None
+
+        return default_(obj)
+
+    def _default_simple_iterator(self, obj):
+        return gc.get_referents(obj)[-1]
+
+    def _default_module(self, obj):
+        SafeWhitelist.check_module(obj)
+
+    def _default_builtin_function(self, obj):
+        if obj in SafeWhitelist.TRUSTED_BUILTIN_FUNCTIONS:
+            return
+        SafeWhitelist.check_function(obj)
+
+    def _default_function(self, obj):
+        if getattr(obj, '__module__', False):  # Not user-defined
+            SafeWhitelist.check_function(obj)
+
+    def _default_descriptor(self, obj):
+        if hasattr(obj, '__objclass__'):  # Not bound
+            SafeWhitelist.check_function(obj)
+
+    def _default_partial(self, obj):
+        return (obj.func, obj.args, obj.keywords)
+
+    def _default_lazy(self, obj):
+        if getattr(obj, '_func', None) is None:
+            return obj._cached_value
+        return (obj._func, obj._args, obj._kwargs)
+
+    def _default_class(self, obj):
+        if obj in SafeWhitelist.TRUSTED_TYPES:
+            return
+        SafeWhitelist.check_class(obj)
+
+    def _default_instance(self, obj):
+        SafeWhitelist.check_instance(obj)
+
+
+class _SafeWhitelist(_Singleton):
+
+    RE_NOTHING = re.compile(r'(?!)')
+    TRUSTED_TYPES = frozenset((
+        *_SafeEncoder.MAPPINGS, *_SafeEncoder.SEQUENCES,
+        object, bool, int, float, str, bytes, bytearray, memoryview,
+        types.NoneType,
+        filter, map, enumerate, range, zip, reversed,
+        Exception, ValueError, TypeError, AttributeError, KeyError, ZeroDivisionError, UnboundLocalError,
+    ))
+    TRUSTED_BUILTIN_FUNCTIONS = frozenset((
+        min, max, sum, abs, sorted, round, len, repr, all, any, ord, chr, divmod,
+        isinstance, hasattr,
+    ))
+
+    @staticmethod
+    def get_full_path(cls_obj: type) -> str:
+        try:
+            qualname = cls_obj.__qualname__
+        except (AttributeError, RuntimeError):
+            qualname = ''
+        if (module := getattr(cls_obj, '__module__', None)) and module in sys.modules:
+            return f"{module}.{qualname}".strip('.')
+        if type(cls_obj) is types.ModuleType:
+            return cls_obj.__name__
+        return qualname
+
+    def __init__(self):
+        self._classes = OrderedSet()
+        self._instances = OrderedSet()
+        self._functions = OrderedSet()
+
+    def add_class(self, value: tuple) -> None:
+        self._classes.add(value)
+        self.add_instance(value)
+        vars(self).pop('_re_class', None)
+
+    def add_instance(self, value: tuple) -> None:
+        self._instances.add(value)
+        # Trust function of the class/instance implicitly
+        if value[-1] != '*':
+            value += ('*',)
+        self.add_function(value)
+        vars(self).pop('_re_instance', None)
+
+    def add_function(self, value: tuple) -> None:
+        self._functions.add(value)
+        vars(self).pop('_re_function', None)
+
+    _re_class = functools.cached_property(lambda self: self._re_compile(self._classes))
+    _re_instance = functools.cached_property(lambda self: self._re_compile(self._instances))
+    _re_function = functools.cached_property(lambda self: self._re_compile(self._functions))
+
+    def _re_compile(self, trusted: OrderedSet) -> None:
+        _initialize_safe_object()
+
+        paths = []
+        for path in trusted:
+            elts = [[sub_path] if not isinstance(sub_path, tuple) else sub_path for sub_path in path]
+            paths.extend(itertools.product(*elts))
+
+        re_paths = []
+        for path in paths:
+            assert '*' not in path or path.index('*') == len(path) - 1, "'*' can appear at most once at the end of the path"
+            parts = ['.*' if part == '*' else re.escape(part) for part in path]
+            re_paths.append(r'\.'.join(parts))
+
+        return re.compile('|'.join(re_paths)) if re_paths else self.RE_NOTHING
+
+    def check_class(self, obj):
+        if not self._re_class.fullmatch(self.get_full_path(obj)):
+            raise UnsafeObjectError(obj)
+
+    def check_instance(self, obj):
+        obj = type(obj)
+        if not self._re_instance.fullmatch(self.get_full_path(obj)):
+            raise UnsafeObjectError(obj)
+
+    def check_function(self, obj):
+        if not self._re_function.fullmatch(self.get_full_path(obj)):
+            raise UnsafeObjectError(obj)
+
+    def check_module(self, obj):
+        raise UnsafeObjectError(obj)
+
+
+SafeTransformer = _SafeTransformer()
+SafeEncoder = _SafeEncoder()
+SafeWhitelist = _SafeWhitelist()
+
+
+if UNSAFE_POLICY:
+
+    CALL_ID = '.CALL'
+    _BUILTINS[CALL_ID] = __CALL__
+
+    EVENTS = sys.monitoring.events
+    TOOL_ID = 4  # Not prevent other tools from using "official IDs"
+
+    def monitoring_call(code, instruction_offset, callee, arg0):
+        if callee is __CALL__:
+            return
+        frame = sys._getframe(1)
+        assert (call_func := frame.f_locals.get(CALL_ID)) is None or call_func is __CALL__
+        assert (call_func := frame.f_globals.get(CALL_ID)) is None or call_func is __CALL__
+        assert frame.f_builtins[CALL_ID] is __CALL__
+
+    sys.monitoring.free_tool_id(TOOL_ID)
+    sys.monitoring.use_tool_id(TOOL_ID, 'ODOO_UNSAFE_POLICY_TOOL')
+    sys.monitoring.register_callback(TOOL_ID, EVENTS.CALL, monitoring_call)
+
+    def monitoring_codeobj(code):
+        codes = [code]
+        while codes:
+            code = codes.pop()
+            sys.monitoring.set_local_events(TOOL_ID, code, EVENTS.CALL)
+            codes.extend(const for const in code.co_consts if isinstance(const, types.CodeType))
+
+    @functools.lru_cache(maxsize=1)
+    def _initialize_safe_object():
+        # C functions
+        SafeWhitelist.add_function((('bool', 'int', 'float', 'str', 'bytes', 'list', 'tuple', 'set', 'dict', 'mappingproxy'), '*'))
+        # Monkeypatches
+        SafeWhitelist.add_instance(('odoo', '_monkeypatches', 'zoneinfo', 'ZoneInfo'))
+        SafeWhitelist.add_function(('odoo', '_monkeypatches', '*'))
+        # Addons
+        SafeWhitelist.add_class(('odoo', 'addons', '*'))  # TODO: Restrict addons
+        # ORM
+        SafeWhitelist.add_class(('odoo', 'orm', (
+            'domains',
+            'fields',
+            'fields_selection',
+            'models',
+        ), '*'))
+        SafeWhitelist.add_class(('odoo', 'orm', 'commands', 'Command'))
+        SafeWhitelist.add_instance(('odoo', 'orm', 'environments', 'Environment'))
+        SafeWhitelist.add_instance(('odoo', 'orm', 'identifiers', 'NewId'))
+        SafeWhitelist.add_instance(('odoo', 'orm', 'registry', 'Registry'))
+        # Exceptions
+        SafeWhitelist.add_class(('odoo', 'exceptions', ('AccessDenied', 'AccessError', 'MissingError', 'UserError', 'ValidationError')))
+        # Tools
+        SafeWhitelist.add_class(('odoo', 'tools', 'convert', 'xml_import'))
+        SafeWhitelist.add_class(('odoo', 'tools', 'func', 'lazy'))
+        SafeWhitelist.add_class(('odoo', 'tools', 'json', ('_ScriptSafe', 'JSON')))
+        SafeWhitelist.add_class(('odoo', 'tools', 'profiler', 'QwebTracker'))
+        SafeWhitelist.add_class(('odoo', 'tools', 'safe_eval', 'wrap_module'))
+        SafeWhitelist.add_instance(('odoo', 'tools', 'misc', ('OrderedSet', 'ReversedIterable')))
+        SafeWhitelist.add_instance(('odoo', 'tools', 'query', 'Query'))
+        SafeWhitelist.add_instance(('odoo', 'tools', 'translate', 'LazyGettext'))
+        SafeWhitelist.add_function(('odoo', 'tools', 'float_utils', ('float_compare', 'float_repr', 'float_round')))
+        SafeWhitelist.add_function(('odoo', 'tools', 'mail', ('formataddr', 'html2plaintext', 'is_html_empty')))
+        SafeWhitelist.add_function(('odoo', 'tools', 'misc', ('format_amount', 'format_date', 'format_duration', 'street_split')))
+        SafeWhitelist.add_function(('odoo', 'tools', 'safe_eval', '_import'))
+        SafeWhitelist.add_function(('odoo', 'tools', 'translate', 'html_translate'))
+        # HTTP
+        SafeWhitelist.add_instance(('odoo', 'http', '_facade', ('HTTPRequest', 'SafeResponse')))
+        SafeWhitelist.add_instance(('odoo', 'http', 'geoip', 'GeoIP'))
+        SafeWhitelist.add_instance(('odoo', 'http', 'requestlib', 'Request'))
+        SafeWhitelist.add_instance(('odoo', 'http', 'response', 'Response'))
+        SafeWhitelist.add_instance(('odoo', 'http', 'session', 'Session'))
+        # SQL - DB
+        SafeWhitelist.add_class(('psycopg2', ('InterfaceError', 'OperationalError', 'ProgrammingError')))
+        SafeWhitelist.add_class(('psycopg2', 'errors', '*'))
+        SafeWhitelist.add_class(('psycopg2', 'extensions', 'TransactionRollbackError'))
+        SafeWhitelist.add_instance(('odoo', 'sql_db', 'Cursor'))
+        SafeWhitelist.add_function(('cursor', ('fetchall', 'fetchone')))
+        # Datetime - Date - Timezone
+        SafeWhitelist.add_class(('datetime', ('date', 'datetime', 'time', 'timedelta', 'timezone')))
+        SafeWhitelist.add_class(('dateutil', 'relativedelta', 'relativedelta'))
+        SafeWhitelist.add_instance(('pytz', ('tzfile', 'UTC')))
+        SafeWhitelist.add_function((('date', 'datetime', 'time'), '*'))
+        SafeWhitelist.add_function(('pytz', 'tzinfo', 'DstTzInfo', 'localize'))
+        SafeWhitelist.add_function(('pytz', 'UTC', 'localize'))
+        # Miscellaneous
+        SafeWhitelist.add_class(('collections', ('defaultdict', 'OrderedDict')))
+        SafeWhitelist.add_class(('collections', 'abc', ('Mapping', 'Sized', 'ValuesView')))
+        SafeWhitelist.add_class(('itertools', 'islice'))
+        SafeWhitelist.add_class(('markupsafe', '*'))
+        SafeWhitelist.add_instance(('email', 'headerregistry', '_UniqueAddressHeader'))
+        SafeWhitelist.add_instance(('email', 'message', 'EmailMessage'))
+        SafeWhitelist.add_instance(('json', 'decoder', 'JSONDecodeError'))
+        SafeWhitelist.add_instance(('lxml', 'etree', '_Element'))
+        SafeWhitelist.add_instance(('uuid', 'UUID'))
+        SafeWhitelist.add_function(('_functools', 'reduce'))
+        SafeWhitelist.add_function((('defaultdict', 'OrderedDict', 'math'), '*'))
+        SafeWhitelist.add_function(('base64', ('b64decode', 'b64encode', 'urlsafe_b64decode', 'urlsafe_b64encode')))
+        SafeWhitelist.add_function(('urllib', 'parse', 'quote'))
+        # Werkzeug
+        SafeWhitelist.add_class(('werkzeug', 'datastructures', 'structures', ('ImmutableMultiDict', 'MultiDict')))
+        SafeWhitelist.add_class(('werkzeug', 'exceptions', ('BadRequest', 'Forbidden', 'NotFound', 'RequestEntityTooLarge', 'Unauthorized')))
+        SafeWhitelist.add_instance(('werkzeug', 'datastructures', 'file_storage', 'FileStorage'))
+        SafeWhitelist.add_instance(('werkzeug', 'local', 'LocalProxy'))
+        SafeWhitelist.add_function(('werkzeug', 'datastructures', 'structures', 'TypeConversionDict', '*'))
