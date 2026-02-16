@@ -1,4 +1,4 @@
-.s_dynamic_snippet_products {
+.s_dynamic_snippet_products:not([data-vcss]) {
     .s_dynamic_snippet_row.row {
         --gutter-x: var(--o-wsale-products-grid-gap, 16px);
     }
