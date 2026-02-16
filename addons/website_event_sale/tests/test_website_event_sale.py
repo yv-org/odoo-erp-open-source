@@ -61,3 +61,46 @@ class TestWebsiteEventSale(HttpCaseWithUserPortal, TestWebsiteEventSaleCommon):
             ('order_line.event_ticket_id', '=', self.ticket.id),
             ('order_line.event_ticket_id', '=', free_ticket.id)
         ]), "Sale order should be created for the free/paid tickets mix")
+
+    def test_website_event_sale_giftcard_covers_full_cost(self):
+        """Test saleorder is not auto confirmed if the gift card in the card can fully cover the cost"""
+        self.authenticate(None, None)
+        event_questions = self.event.question_ids
+        event_registration_count = len(self.event.registration_ids)
+        name_question = event_questions.filtered(lambda q: q.question_type == 'name')
+        email_question = event_questions.filtered(lambda q: q.question_type == 'email')
+        phone_question = event_questions.filtered(lambda q: q.question_type == 'phone')
+
+        self.pricelist.write({
+                    'item_ids': [(5, 0, 0), (0, 0, {
+                        'applied_on': '3_global',
+                        'compute_price': 'percentage',
+                        'percent_price': 100,
+                    })],
+                    'name': 'Full discount',
+        })
+
+        self.url_open(f'/event/{self.event.id}/registration/confirm', data={
+            f'1-name-{name_question.id}': 'Bob',
+            f'1-email-{email_question.id}': 'bob@test.lan',
+            f'1-phone-{phone_question.id}': '8989898989',
+            '1-event_ticket_id': self.ticket.id,
+            'csrf_token': http.Request.csrf_token(self),
+        })
+
+        self.url_open('/shop/change_pricelist', data={
+            'pricelist_id': self.pricelist.id,
+            'csrf_token': http.Request.csrf_token(self),
+        })
+
+        self.url_open(f'/event/{self.event.id}/registration/confirm', data={
+            f'1-name-{name_question.id}': 'Bob',
+            f'1-email-{email_question.id}': 'bob@test.lan',
+            f'1-phone-{phone_question.id}': '8989898989',
+            '1-event_ticket_id': self.ticket.id,
+            'csrf_token': http.Request.csrf_token(self),
+        })
+
+        last_so = self.env['sale.order'].search([], order='id desc', limit=1)
+        self.assertEqual(len(self.event.registration_ids), event_registration_count + 2)
+        self.assertTrue(last_so.state == 'draft', "The status of upaid events should be draft")
