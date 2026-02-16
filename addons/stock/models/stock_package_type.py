@@ -2,6 +2,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 from odoo import api, fields, models
+from odoo.exceptions import ValidationError
 
 
 class StockPackageType(models.Model):
@@ -58,6 +59,12 @@ class StockPackageType(models.Model):
         'CHECK(max_weight>=0.0)',
         'Max Weight must be positive',
     )
+
+    @api.constrains('barcode')
+    def _check_barcode_uniqueness(self):
+        domain = [('barcode', 'in', [b for b in self.mapped('barcode') if b])]
+        if self.env['product.product'].search_count(domain, limit=1) or self.env['product.uom'].search_count(domain, limit=1):
+            raise ValidationError(self.env._("The barcode is already assigned to a product or a packaging."))
 
     @api.depends('name', 'packaging_length', 'width', 'height')
     @api.depends_context('formatted_display_name')
