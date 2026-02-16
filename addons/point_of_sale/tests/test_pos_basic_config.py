@@ -502,6 +502,111 @@ class TestPoSBasicConfig(TestPoSCommon):
             },
         })
 
+    def test_refund_ship_later_cancels_picking(self):
+        self.config.write({
+            'ship_later': True,
+            'payment_method_ids': [(6, 0, self.cash_pm1.ids)],
+        })
+        self.open_new_session()
+
+        shipping_date = fields.Date.today() + relativedelta(days=1)
+        orders_map = self._create_orders([
+            {
+                'pos_order_lines_ui_args': [(self.product1, 2)],
+                'payments': [(self.cash_pm1, 20)],
+                'uuid': 'SHIP-LATER-REFUND',
+                'customer': self.customer,
+                'pos_order_ui_args': {
+                    'shipping_date': fields.Date.to_string(shipping_date),
+                },
+            }
+        ])
+        order = orders_map['SHIP-LATER-REFUND']
+        self.assertEqual(order.state, 'paid')
+        self.assertTrue(order.picking_ids)
+        self.assertTrue(order.picking_ids.filtered(lambda p: p.state not in ('done', 'cancel')))
+
+        refund_action = order.refund()
+        refund_order = self.env['pos.order'].browse(refund_action['res_id'])
+        payment_context = {"active_ids": [refund_order.id], "active_id": refund_order.id}
+        make_payment = self.env['pos.make.payment'].with_context(**payment_context).create({
+            'payment_method_id': self.cash_pm1.id,
+            'amount': -20,
+        })
+        make_payment.check()
+        self.assertEqual(refund_order.state, 'paid')
+
+        order._invalidate_cache()
+        self.assertEqual(set(order.picking_ids.mapped('state')), {'cancel'})
+        self.assertFalse(refund_order.picking_ids)
+
+    def test_partial_refund_ship_later_reduces_picking(self):
+        """Test that partial refunds before delivery reduce the picking quantities"""
+        self.config.write({
+            'ship_later': True,
+            'payment_method_ids': [(6, 0, self.cash_pm1.ids)],
+        })
+        self.open_new_session()
+
+        shipping_date = fields.Date.today() + relativedelta(days=1)
+        orders_map = self._create_orders([
+            {
+                'pos_order_lines_ui_args': [(self.product1, 2), (self.product2, 3)],
+                'payments': [(self.cash_pm1, 20 + 60)],
+                'uuid': 'SHIP-LATER-PARTIAL',
+                'customer': self.customer,
+                'pos_order_ui_args': {
+                    'shipping_date': fields.Date.to_string(shipping_date),
+                },
+            }
+        ])
+        order = orders_map['SHIP-LATER-PARTIAL']
+        self.assertEqual(order.state, 'paid')
+        self.assertTrue(order.picking_ids)
+
+        # Get initial move quantities
+        picking = order.picking_ids.filtered(lambda p: p.state not in ('done', 'cancel'))
+        self.assertTrue(picking)
+        product1_move = picking.move_ids.filtered(lambda m: m.product_id == self.product1)
+        product2_move = picking.move_ids.filtered(lambda m: m.product_id == self.product2)
+        self.assertEqual(product1_move.product_uom_qty, 2.0)
+        self.assertEqual(product2_move.product_uom_qty, 3.0)
+
+        # Partially refund: only refund product1 (2 units), keep product2 (3 units)
+        refund_action = order.refund()
+        refund_order = self.env['pos.order'].browse(refund_action['res_id'])
+
+        # Remove product2 from refund and recompute totals
+        refund_order.lines.filtered(lambda l: l.product_id == self.product2).unlink()
+        refund_order._compute_prices()
+
+        payment_context = {"active_ids": [refund_order.id], "active_id": refund_order.id}
+        make_payment = self.env['pos.make.payment'].with_context(**payment_context).create({
+            'payment_method_id': self.cash_pm1.id,
+            'amount': -20,  # Only refund product1
+        })
+        make_payment.check()
+        self.assertEqual(refund_order.state, 'paid')
+
+        # Verify the original picking is still active but reduced
+        order._invalidate_cache()
+        picking._invalidate_cache()
+
+        # Original picking should still exist and be in draft/confirmed state
+        self.assertIn(picking.state, ('draft', 'confirmed', 'assigned'))
+
+        # product1 move should be cancelled (fully refunded)
+        product1_move._invalidate_cache()
+        self.assertEqual(product1_move.state, 'cancel')
+
+        # product2 move should still be active with original quantity
+        product2_move._invalidate_cache()
+        self.assertEqual(product2_move.product_uom_qty, 3.0)
+        self.assertIn(product2_move.state, ('draft', 'confirmed', 'assigned'))
+
+        # No return picking should be created since nothing was delivered
+        self.assertFalse(refund_order.picking_ids)
+
     def test_split_cash_payments(self):
         self._run_test({
             'payment_methods': self.cash_split_pm1 | self.bank_pm1,
