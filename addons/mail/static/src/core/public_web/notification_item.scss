@@ -75,3 +75,7 @@
         content: "\200b"; /* unicode zero width space character */
     }
 }
+
+.o-mail-NotificationItem-badgeContainer {
+    min-width: 32px; // Reserve space for mark-as-read button to prevent text layout shift on hover
+}
