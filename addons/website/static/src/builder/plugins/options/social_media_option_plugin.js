@@ -18,7 +18,6 @@ import { socialMediaElementsSelector } from "@html_builder/plugins/image/image_t
  * @property { SocialMediaOptionPlugin['getAssociatedSocialMedia'] } getAssociatedSocialMedia
  * @property { SocialMediaOptionPlugin['removeSocialMediaClasses'] } removeSocialMediaClasses
  * @property { SocialMediaOptionPlugin['removeIconClasses'] } removeIconClasses
- * @property { SocialMediaOptionPlugin['reorderSocialMediaLink'] } reorderSocialMediaLink
  * @property { SocialMediaOptionPlugin['prefillSocialMediaLinks'] } prefillSocialMediaLinks
  */
 
@@ -136,7 +135,6 @@ class SocialMediaOptionPlugin extends Plugin {
         "getAssociatedSocialMedia",
         "removeSocialMediaClasses",
         "removeIconClasses",
-        "reorderSocialMediaLink",
         "prefillSocialMediaLinks",
     ];
     /** @type {import("plugins").WebsiteResources} */
@@ -149,10 +147,7 @@ class SocialMediaOptionPlugin extends Plugin {
         so_content_addition_selector: [".s_share", ".s_social_media"],
         builder_actions: {
             ResetSocialMediaIconSizeAction,
-            DeleteSocialMediaLinkAction,
-            ToggleRecordedSocialMediaLinkAction,
-            EditSocialMediaLinkAction,
-            AddSocialMediaLinkAction,
+            SetSocialMediaLinksAction,
         },
         on_snippet_dropped_handlers: this.onSnippetDropped.bind(this),
         normalize_handlers: this.normalize.bind(this),
@@ -200,11 +195,10 @@ class SocialMediaOptionPlugin extends Plugin {
                 companySocialFields.push(`social_${name}`);
             }
         }
-        const [companySocialData = {}] = await this.services.orm.searchRead(
+        const [companySocialData = {}] = await this.services.orm.read(
             "res.company",
-            [["website_id", "=", this.services.website.currentWebsite.id]],
-            companySocialFields,
-            { limit: 1 }
+            [this.services.website.currentWebsite.company_id],
+            companySocialFields
         );
         // Pre-fill company social media links if not already set in the dom
         for (const [name, elements] of rawSocialMediaLinks.entries()) {
@@ -242,20 +236,6 @@ class SocialMediaOptionPlugin extends Plugin {
             if (element.previousSibling?.nodeType !== Node.TEXT_NODE) {
                 element.before("\n");
             }
-        }
-    }
-
-    /**
-     * @param { HTMLElement } editingElement The element edited
-     * @param { HTMLElement } element The element that is moved (a child of `editingElement`)
-     * @param { HTMLElement } [elementAfter] The element that should be after the moved element (not present if moved to the end)
-     */
-    reorderSocialMediaLink({ editingElement, element, elementAfter }) {
-        element.remove();
-        if (elementAfter) {
-            elementAfter.before(element);
-        } else {
-            editingElement.append(element);
         }
     }
 
@@ -360,81 +340,69 @@ class SocialMediaOptionPlugin extends Plugin {
     }
 }
 
+export class SetSocialMediaLinksAction extends BuilderAction {
+    static id = "setSocialMediaLinks";
+    static dependencies = ["socialMediaOptionPlugin"];
+
+    apply({ editingElement, value }) {
+        const socialMediaLinks = JSON.parse(value);
+        const plugin = this.dependencies.socialMediaOptionPlugin;
+        fonts.computeFonts();
+        const fragment = document.createDocumentFragment();
+        // Goal is to sync DOM with the builder state.
+        const baseSocialMedia = editingElement.querySelector(":scope > a");
+        socialMediaLinks.forEach((linkData, index) => {
+            const info = plugin.getAssociatedSocialMedia(linkData.href);
+            const ariaLabel = info.media?.label || info.name || defaultAriaLabel;
+            const newLink = plugin.newLinkElement(baseSocialMedia, info.name);
+            plugin.removeIconClasses(newLink);
+            let iconClass;
+            if (linkData._id && index !== Number(linkData._id)) {
+                // If Only order is changed, we can keep the same icon.
+                iconClass = linkData.iconClass;
+            } else if (info.media) {
+                // If known social media, use official icon class.
+                iconClass = info.media.iconClass;
+            } else if (info.name) {
+                // If hostname detected but not officially mapped,
+                // try fuzzy FontAwesome alias match.
+                iconClass = fonts.fontIcons[0].alias
+                    .filter((el) => el.replace(/^fa-/, "").includes(info.name))
+                    .reduce((a, b) => (a.length && a.length <= b.length ? a : b), "");
+            }
+
+            if (!iconClass) {
+                iconClass = "fa-pencil";
+            }
+            const iconEl = newLink.querySelector("i");
+            iconEl.classList.add(...iconClass.split(/\s+/).filter(Boolean));
+            newLink.setAttribute("aria-label", ariaLabel);
+            newLink.setAttribute("href", linkData.href);
+            fragment.appendChild(newLink);
+        });
+        editingElement.querySelectorAll(":scope > a").forEach((el) => el.remove());
+        editingElement.appendChild(fragment);
+    }
+
+    getValue({ editingElement }) {
+        return JSON.stringify(
+            [...editingElement.querySelectorAll(":scope > a")].map((el, idx) => {
+                const icon = el.querySelector("i");
+                return {
+                    href: el.getAttribute("href") || "",
+                    iconClass: icon ? icon.className : "",
+                };
+            })
+        );
+    }
+}
+
 export class ResetSocialMediaIconSizeAction extends BuilderAction {
     static id = "resetSocialMediaIconSize";
     apply({ editingElement }) {
         [...editingElement.classList]
             .filter((className) => /^fa-[2-5]x$/.test(className))
             .forEach((className) => editingElement.classList.remove(className));
-    }
-}
-
-export class DeleteSocialMediaLinkAction extends BuilderAction {
-    static id = "deleteSocialMediaLink";
-    apply({ editingElement }) {
-        editingElement.remove();
-    }
-}
-export class ToggleRecordedSocialMediaLinkAction extends BuilderAction {
-    static id = "toggleRecordedSocialMediaLink";
-    static dependencies = ["socialMediaOptionPlugin"];
-    isApplied({ editingElement, params: { domPosition } }) {
-        return !!domPosition;
-    }
-    apply({ editingElement, params: { media, elementAfter } }) {
-        const el = this.dependencies.socialMediaOptionPlugin.newLinkElement(
-            editingElement.querySelector(":scope > a"),
-            media
-        );
-        if (elementAfter) {
-            elementAfter.before(el);
-        } else {
-            editingElement.append(el);
-        }
-    }
-    clean({ editingElement, params: { domPosition } }) {
-        editingElement.querySelector(`a:nth-of-type(${domPosition})`).remove();
-    }
-}
-export class EditSocialMediaLinkAction extends BuilderAction {
-    static id = "editSocialMediaLink";
-    static dependencies = ["socialMediaOptionPlugin"];
-    apply({ editingElement, params: { mainParam }, value }) {
-        if (!value) {
-            editingElement.remove();
-        }
-        const info = this.dependencies.socialMediaOptionPlugin.getAssociatedSocialMedia(value);
-        const ariaLabel = info.media?.label || info.name || defaultAriaLabel;
-        editingElement.setAttribute("aria-label", ariaLabel);
-
-        this.dependencies.socialMediaOptionPlugin.removeSocialMediaClasses(editingElement);
-        let iconClass;
-        if (info.media) {
-            editingElement.classList.add(`s_social_media_${info.name}`);
-            iconClass = info.media.iconClass;
-        } else if (info.name) {
-            fonts.computeFonts();
-            iconClass = fonts.fontIcons[0].alias
-                .filter((el) => el.replace(/^fa-/, "").includes(info.name))
-                .reduce((a, b) => (a.length && a.length <= b.length ? a : b), "");
-        }
-
-        if (!iconClass) {
-            iconClass = "fa-pencil";
-        }
-        this.dependencies.socialMediaOptionPlugin.removeIconClasses(editingElement);
-        editingElement.querySelector(ICON_SELECTOR)?.classList.add(iconClass);
-    }
-}
-export class AddSocialMediaLinkAction extends BuilderAction {
-    static id = "addSocialMediaLink";
-    static dependencies = ["socialMediaOptionPlugin"];
-    apply({ editingElement }) {
-        editingElement.append(
-            this.dependencies.socialMediaOptionPlugin.newLinkElement(
-                editingElement.querySelector(":scope > a")
-            )
-        );
     }
 }
 
