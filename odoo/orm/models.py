@@ -1017,7 +1017,7 @@ class BaseModel(metaclass=MetaModel):
                 except psycopg2.Error as e:
                     savepoint.rollback()
                     info = rec_data['info']
-                    pg_error_info = {'message': self._sql_error_to_message(e)}
+                    pg_error_info = {'message': self._sql_error_to_message(e, True)}
                     if e.diag.table_name == self._table:
                         e_fields = get_columns_from_sql_diagnostics(self.env.cr, e.diag, check_registry=True)
                         if len(e_fields) == 1:
@@ -2514,7 +2514,7 @@ class BaseModel(metaclass=MetaModel):
             obj.apply_to_database(self)
 
     @api.model
-    def _sql_error_to_message(self, exc: psycopg2.Error) -> str:
+    def _sql_error_to_message(self, exc: psycopg2.Error, from_import: False) -> str:
         """ Convert a database exception to a user error message depending on the model.
 
         Note that the cursor on self has to be in a valid state.
@@ -2529,10 +2529,10 @@ class BaseModel(metaclass=MetaModel):
             # get the message from the object
             if message := cons.get_error_message(self, exc.diag):
                 return message
-        return self._sql_error_to_message_generic(exc)
+        return self._sql_error_to_message_generic(exc, from_import)
 
     @api.model
-    def _sql_error_to_message_generic(self, exc: psycopg2.Error) -> str:
+    def _sql_error_to_message_generic(self, exc: psycopg2.Error, from_import: False) -> str:
         """ Convert a database exception to a generic user error message. """
         diag = exc.diag
         unknown = self.env._('Unknown')
@@ -2556,13 +2556,19 @@ class BaseModel(metaclass=MetaModel):
             info['field_display'] = f"'{format_list(self.env, columns)}'"
 
         if isinstance(exc, psycopg2.errors.NotNullViolation):
-            return self.env._(
-                "Missing required value for the field %(field_display)s.\n"
-                "Model: %(model_display)s\n"
-                "- create/update: a mandatory field is not set\n"
-                "- delete: another model requires the record being deleted, you can archive it instead\n",
+            if from_import:
+                return self.env._(
+                "Missing required value for field %(field_display)s of model %(model_display)s",
                 **info,
             )
+            else:
+                return self.env._(
+                    "Missing required value for the field %(field_display)s.\n"
+                    "Model: %(model_display)s\n"
+                    "- create/update: a mandatory field is not set\n"
+                    "- delete: another model requires the record being deleted, you can archive it instead\n",
+                    **info,
+                )
 
         if isinstance(exc, psycopg2.errors.ForeignKeyViolation):
             if len(columns) != 1:
