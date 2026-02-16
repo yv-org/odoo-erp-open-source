@@ -263,6 +263,20 @@ export function storedOrderCount(expectedCount) {
     };
 }
 
+export function checkDifferenceFromLastClosing(value) {
+    return {
+        trigger: `small.text-danger:contains("Difference from last closing") strong:contains("${value}")`,
+        content: `Verify the POS shows the difference "${value}" from last closing.`,
+    };
+}
+
+export function checkButtonDisabled(text) {
+    return {
+        trigger: `button:contains("${text}")[disabled]`,
+        content: `Verify that the "${text}" button is disabled.`,
+    };
+}
+
 export function isSynced() {
     return {
         content: "Check if the request is proceeded",

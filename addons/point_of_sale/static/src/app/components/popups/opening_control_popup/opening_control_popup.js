@@ -30,6 +30,7 @@ export class OpeningControlPopup extends Component {
                 false
             ),
         });
+        this.parseFloat = parseFloat;
         this.ui = useService("ui");
     }
     get orderCount() {
