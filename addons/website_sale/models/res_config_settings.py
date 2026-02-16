@@ -25,6 +25,11 @@ class ResConfigSettings(models.TransientModel):
         implied_group='website_sale.group_product_feed',
         group='base.group_user',
     )
+    group_automate_suggested_products = fields.Boolean(
+        string="Automate suggested products",
+        implied_group='website_sale.group_automate_suggested_products',
+        group='base.group_user',
+    )
 
     # Modules
     module_website_sale_autocomplete = fields.Boolean("Address Autocomplete")
@@ -117,6 +122,33 @@ class ResConfigSettings(models.TransientModel):
                 )
             ):
                 website._populate_product_feeds()
+
+        # Activate / deactivate the automation of suggested products
+        suggested_products_cron_sudo = (
+            self.env['ir.cron'].sudo().env.ref('website_sale.update_suggested_products_cron')
+        )
+        if self.group_automate_suggested_products:  # The feature is enabled
+            self._flag_products_for_automated_suggestions()
+            suggested_products_cron_sudo.active = True
+            suggested_products_cron_sudo._trigger()
+        else:  # The feature is disabled
+            suggested_products_cron_sudo.active = False
+
+    def _flag_products_for_automated_suggestions(self):
+        """Find products without suggested (optional, accessory, or alternative) products and mark
+        them for automatic suggestion updates.
+
+        :rtype: None
+        """
+        products = self.env['product.template'].search([
+            ('is_published', '=', True),
+            ('sale_ok', '=', True),
+        ])
+        products.filtered(lambda p: not p.optional_product_ids).suggest_optional_products = True
+        products.filtered(lambda p: not p.accessory_product_ids).suggest_accessory_products = True
+        products.filtered(
+            lambda p: not p.alternative_product_ids
+        ).suggest_alternative_products = True
 
     # === ACTION METHODS === #
 
