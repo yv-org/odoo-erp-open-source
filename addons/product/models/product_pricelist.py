@@ -203,25 +203,17 @@ class ProductPricelist(models.Model):
         for product in products:
             suitable_rule = self.env['product.pricelist.item']
 
-            quantity_uom = uom or product.uom_id
-            qty_to_consider = self._compute_qty_to_consider(
-                product,
-                quantity,
-                quantity_uom,
-                currency=currency,
-                date=date,
-                compute_price=compute_price,
-                **kwargs,
-            )
+            # If no uom is specified, fallback on the product uom
+            target_uom = uom or product.uom_id
 
             for rule in rules:
-                if rule._is_applicable_for(product, qty_to_consider):
+                if rule._is_applicable_for(product, quantity, uom=target_uom, **kwargs):
                     suitable_rule = rule
                     break
 
             if compute_price:
                 price = suitable_rule._compute_price(
-                    product, quantity, quantity_uom, date=date, currency=currency, **kwargs
+                    product, quantity, target_uom, date=date, currency=currency, **kwargs
                 )
             else:
                 # Skip price computation when only the rule is requested.
@@ -258,14 +250,6 @@ class ProductPricelist(models.Model):
             '|', ('date_start', '=', False), ('date_start', '<=', date),
             '|', ('date_end', '=', False), ('date_end', '>=', date),
         ]
-
-    def _compute_qty_to_consider(self, product, quantity, uom, **_kwargs):
-        """Compute quantity in product UoM because the min quantity on pricelist rules are specified
-        w.r.t. product default UoM."""
-        product_uom = product.uom_id
-        if uom != product_uom:
-            return uom._compute_quantity(quantity, product_uom, raise_if_failure=False)
-        return quantity
 
     # Multi pricelists price|rule computation
     def _price_get(self, product, quantity, **kwargs):
@@ -414,3 +398,29 @@ class ProductPricelist(models.Model):
             'type': 'ir.actions.client',
             'tag': 'generate_pricelist_report',
         }
+
+    def _get_related_uoms(self, product, is_product_tmpl):
+        """Retrieve UoMs related to the product based on applicable pricelist rules.
+
+        This method searches for pricelist items that are either specifically
+        applied to the given product (template or variant) or are defined as
+        global rules. It then returns the UoMs defined on those pricelist items.
+
+        :param product: The product or product template for which UoMs are retrieved.
+        :param bool is_product_tmpl: Whether the product parameter is a template.
+        :return: UoMs associated with matching pricelist items.
+        :rtype: product.uom
+        """
+        if is_product_tmpl:
+            applied_on_value = '1_product'
+            product_field = 'product_tmpl_id'
+        else:
+            applied_on_value = '0_product_variant'
+            product_field = 'product_id'
+
+        domain = (
+            Domain('applied_on', '=', applied_on_value)
+            & Domain(product_field, '=', product.id)
+        ) | Domain('applied_on', '=', '3_global')
+
+        return self.item_ids.filtered_domain(domain).mapped('uom_ids')

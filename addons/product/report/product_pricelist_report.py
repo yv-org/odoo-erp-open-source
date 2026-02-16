@@ -32,10 +32,13 @@ class ProductPricelistReport(models.AbstractModel):
         ProductClass = self.env[active_model]
 
         products = ProductClass.browse(active_ids) if active_ids else []
-        products_data = [
-            self._get_product_data(is_product_tmpl, product, pricelist, quantities, date)
-            for product in products
-        ]
+
+        products_data = []
+
+        for product in products:
+            products_data.extend(
+                self._get_product_data(is_product_tmpl, product, pricelist, quantities, date),
+            )
 
         # We display a row with the category name in the xml every time
         # the category changes, so we need to make sure that the products list
@@ -54,24 +57,37 @@ class ProductPricelistReport(models.AbstractModel):
             'date': date,
         }
 
-    def _get_product_data(self, is_product_tmpl, product, pricelist, quantities, date):
+    def _get_product_data(self, is_product_tmpl, product, pricelist, quantities, date, uom=None):
         product = product.with_context(display_default_code=False)
-        data = {
-            'id': product.id,
-            'name': (is_product_tmpl and product.name) or product.display_name,
-            'price': dict.fromkeys(quantities, 0.0),
-            'uom': product.uom_id.name,
-            'default_code': product.default_code,
-            'barcode': product.barcode,
-            'category': product.categ_id.name,
-        }
-        for qty in quantities:
-            data['price'][qty] = pricelist._get_product_price(product, qty, date=date)
 
-        if is_product_tmpl and product.product_variant_count > 1:
-            data['variants'] = [
-                self._get_product_data(False, variant, pricelist, quantities, date)
-                for variant in product.product_variant_ids
-            ]
+        data = []
+
+        product_uoms = uom or set(
+            pricelist._get_related_uoms(product, is_product_tmpl) + product.uom_id
+        )
+
+        for uom in product_uoms:
+            data_dict = {
+                'id': product.id,
+                'name': (is_product_tmpl and product.name) or product.display_name,
+                'price': dict.fromkeys(quantities, 0.0),
+                'uom': uom.name,
+                'default_code': product.default_code,
+                'barcode': product.barcode,
+                'category': product.categ_id.name,
+            }
+
+            for qty in quantities:
+                data_dict['price'][qty] = pricelist._get_product_price(product, qty, date=date, uom=uom)
+
+            if is_product_tmpl and product.product_variant_count > 1:
+                data_dict['variants'] = []
+
+                for variant in product.product_variant_ids:
+                    data_dict['variants'].extend(
+                        self._get_product_data(False, variant, pricelist, quantities, date, uom),
+                    )
+
+            data.append(data_dict)
 
         return data
