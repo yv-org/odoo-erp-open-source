@@ -371,6 +371,7 @@ import fnmatch
 import io
 import logging
 import math
+import os
 import re
 import textwrap
 import time
@@ -386,15 +387,16 @@ from itertools import count, chain
 from lxml import etree
 from dateutil.relativedelta import relativedelta
 from psycopg2.extensions import TransactionRollbackError
+from os.path import join as opj
 
 from odoo import api, models, tools
-from odoo.modules import registry
+from odoo.modules import registry, get_module_path
 from odoo.tools import config, safe_eval, pycompat
 from odoo.tools.constants import SUPPORTED_DEBUGGER, EXTERNAL_ASSET
 from odoo.tools.safe_eval import assert_valid_codeobj, _BUILTINS, to_opcodes, _EXPR_OPCODES, _BLACKLIST
 from odoo.tools.json import scriptsafe
 from odoo.tools.lru import LRU
-from odoo.tools.misc import str2bool
+from odoo.tools.misc import str2bool, file_open
 from odoo.tools.image import image_data_uri, FILETYPE_BASE64_MAGICWORD
 from odoo.http import request
 from odoo.tools.profiler import QwebTracker
@@ -2662,7 +2664,11 @@ class IrQWeb(models.AbstractModel):
         """
         Returns the list of bundles to pregenerate.
         """
+        js_views_bundles, css_views_bundles = self._get_bundles_from_views()
+        lazy_bundles = self._get_lazy_bundles_from_js()
+        return (js_views_bundles | lazy_bundles, css_views_bundles | lazy_bundles)
 
+    def _get_bundles_from_views(self):
         views = self.env['ir.ui.view'].search([('type', '=', 'qweb'), ('arch_db', 'like', 't-call-assets')])
         js_bundles = set()
         css_bundles = set()
@@ -2676,6 +2682,20 @@ class IrQWeb(models.AbstractModel):
                 if css:
                     css_bundles.add(asset)
         return (js_bundles, css_bundles)
+
+    def _get_lazy_bundles_from_js(self):
+        modules = self.env['ir.module.module'].search([('state', '=', 'installed')]).mapped('name')
+        lazy_bundle_regex = re.compile(r'loadBundle\([\"\'](.+)[\"\']\)')
+        bundles = set()
+        for modroot in map(get_module_path, modules):
+            for root, _, fnames in os.walk(modroot):
+                fnames = fnmatch.filter([opj(root, n) for n in fnames], '**/static/src/**/*.js')
+                for fname in fnames:
+                    fcontent = file_open(fname).read()
+                    if match := lazy_bundle_regex.search(fcontent):
+                        bundle_name, = match.groups()
+                        bundles.add(bundle_name)
+        return bundles
 
 def render(template_name, values, load, **options):
     """ Rendering of a qweb template without database and outside the registry.
