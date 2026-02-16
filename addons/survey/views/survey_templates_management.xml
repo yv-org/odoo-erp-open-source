@@ -25,14 +25,14 @@
         <t t-call="survey.layout">
             <t t-if="answer.test_entry" t-call="survey.survey_button_form_view" />
             <div class="wrap">
-                <div class="container">
-                    <div class="jumbotron mt32">
-                        <h1><span t-field="survey.title"/> survey is empty</h1>
+                <div class="o_container_small">
+                    <div class="border rounded mt-5 p-5 bg-body text-center">
+                        <h1 class="h3"><span t-field="survey.title"/> survey is empty</h1>
                         <p t-if="env.user.has_group('survey.group_survey_user')">
-                            Please make sure you have at least one question in your survey. You also need at least one section if you chose the "Page per section" layout.<br />
+                            Please make sure you have at least one question in your survey. You also need at least one section to use the "Page per section" layout.
                             <a t-att-href="'/odoo/action-survey.action_survey_form/%s' % survey.id"
-                                class="btn btn-secondary"
-                                groups="survey.group_survey_manager">Edit in backend</a>
+                                class="btn btn-primary mt-4"
+                                groups="survey.group_survey_manager"><i class="fa fa-edit me-2"/>Edit the survey</a>
                         </p>
                         <p t-else="">
                             No question yet, come back later.
@@ -82,7 +82,7 @@
                         <h1>Survey Access Error</h1>
                         <p>Oopsie! We could not let you open this survey. Make sure you are using the correct link and are allowed to
                         participate or get in touch with its organizer.</p>
-                        <a class="btn btn-secondary" href="/">
+                        <a class="btn btn-primary" href="/">
                             Leave
                         </a>
                     </div>
@@ -99,7 +99,7 @@
         <div t-ignore="true" t-if="answer and answer.test_entry" class="alert alert-info p-2 border-0 rounded-0 d-print-none css_editable_mode_hidden mb-0 text-center">
             <p class="mb-1">This is a Test Survey Entry.</p>
             <div class="survey_button_form_view_hook d-inline-block">
-                <a t-if="env.user.has_group('survey.group_survey_user')" t-attf-href="/odoo/action-survey.action_survey_form/{{survey.id}}">
+                <a t-if="env.user.has_group('survey.group_survey_user')" class="alert-link" t-attf-href="/odoo/action-survey.action_survey_form/{{survey.id}}">
                     <i class="oi oi-fw oi-arrow-right"/>Go to Survey</a>
             </div>
         </div>
@@ -113,18 +113,18 @@
         <div t-if="not answer.is_session_answer and not (survey.certification and answer.scoring_success)" class="d-print-none">
             <t t-if="survey.is_attempts_limited">
                 <t t-set="attempts_left" t-value="survey._get_number_of_attempts_lefts(answer.partner_id, answer.email, answer.invite_token)" />
-                <p t-if="attempts_left > 0">
-                    <span>Number of attempts left</span>: <span t-out="attempts_left"/>
-                    <a role="button" class="btn btn-primary btn-lg ms-3" t-att-href="'/survey/retry/%s/%s' % (survey.access_token, answer.access_token)">
+                <div t-if="attempts_left > 0">
+                    <span>Attempts left:</span> <span t-out="attempts_left"/>
+                    <a role="button" class="btn btn-primary ms-3" t-att-href="'/survey/retry/%s/%s' % (survey.access_token, answer.access_token)">
                         Retry
                     </a>
-                </p>
+                </div>
             </t>
-            <p t-else="">
-                <a role="button" class="btn btn-primary btn-lg" t-att-href="'/survey/retry/%s/%s' % (survey.access_token, answer.access_token)">
+            <div t-else="">
+                <a role="button" class="btn btn-primary w-100" t-att-href="'/survey/retry/%s/%s' % (survey.access_token, answer.access_token)">
                     Take Again
                 </a>
-            </p>
+            </div>
         </div>
     </template>
 
@@ -152,7 +152,7 @@
                                     <span t-attf-class="o_survey_session_error_not_launched {{'d-none' if error != 'survey_session_not_launched' else ''}}">The session did not start yet.</span>
                                 </div>
                             </div>
-                            <div class="text-center mt32 p-2">
+                            <div class="text-center mt-4 p-2">
                                 <button groups="survey.group_survey_user" type="button" t-attf-class="o_survey_launch_session btn btn-primary {{'d-none' if error != 'survey_session_not_launched' else ''}}" t-att-data-survey-id="survey_id">Launch Session</button>
                                 <button type="submit" t-attf-class="btn btn-primary {{'d-none' if error == 'survey_session_not_launched' and request.env.user.has_group('survey.group_survey_user') else ''}}">Join Session</button>
                             </div>
@@ -164,20 +164,22 @@
     </template>
 
     <template id="survey_navigation" name="Survey: Navigation">
-        <div class="d-inline-block">
+        <t t-set="can_go_back"
+            t-value="survey and survey.users_can_go_back"/>
+        <t t-set="can_go_forward"
+            t-value="survey and survey.questions_layout in ['page_per_question', 'page_per_section'] and answer and answer.state != 'done' and not answer.is_session_answer and not survey_last"/>
+        <div t-attf-class="px-3 {{'border-start' if answer and answer.state == 'in_progress' else ''}}" t-if="can_go_back or can_go_forward">
             <button
-                t-if="survey and survey.users_can_go_back"
+                t-if="can_go_back"
                 t-att-disabled="not can_go_back"
-                type="submit" class="btn border-0 p-0 shadow-none o_survey_navigation_submit" name="button_submit" value="previous" t-att-data-previous-page-id="previous_page_id">
-                <i class="oi oi-chevron-left p-2" />
+                type="submit" class="o_survey_navigation_submit btn border-0 p-0" name="button_submit" value="previous" t-att-data-previous-page-id="previous_page_id">
+                <i class="oi oi-chevron-left p-2"/>
             </button>
-            <t t-set="can_go_forward"
-                t-value="survey and survey.questions_layout in ['page_per_question', 'page_per_section'] and answer and answer.state != 'done' and not answer.is_session_answer"/>
             <button
+                t-if="can_go_forward"
                 t-att-disabled="not can_go_forward"
-                type="submit" class="btn border-0 p-0 shadow-none o_survey_navigation_submit" t-att-value="'next' if not survey_last else 'finish'">
-                <t t-if="survey_last">Submit</t>
-                <i class="oi oi-chevron-right p-2" />
+                type="submit" class="o_survey_navigation_submit btn border-0 p-0" value="next">
+                <i class="oi oi-chevron-right p-2"/>
             </button>
         </div>
     </template>

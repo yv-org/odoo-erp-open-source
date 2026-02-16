@@ -12,7 +12,7 @@ registry.category('web_tour.tours').add('test_survey_roaming_mandatory_questions
         run: "click",
     },
     {
-        trigger: 'div.js_question-wrapper:contains("Q2")',
+        trigger: 'div.o_survey_question:contains("Q2")',
     },
     {
         content: 'Skip question Q2',
@@ -34,7 +34,7 @@ registry.category('web_tour.tours').add('test_survey_roaming_mandatory_questions
         run: "click",
     }, {
         content: 'Answer Q3',
-        trigger: 'div.js_question-wrapper:contains("Q3") label:contains("Answer 1")',
+        trigger: 'div.o_survey_question:contains("Q3") label:contains("Answer 1")',
         run: "click",
     }, {
         content: 'Click on Submit',
@@ -46,45 +46,45 @@ registry.category('web_tour.tours').add('test_survey_roaming_mandatory_questions
         run: "click",
     }, {
         content: 'Check if question is Q1',
-        trigger: 'div.js_question-wrapper:contains("Q1")',
+        trigger: 'div.o_survey_question:contains("Q1")',
     }, {
         content: 'Click on "Continue" button',
         trigger: 'button.btn:contains("Continue")',
         run: "click",
     }, {
         content: 'Check if question is Q2',
-        trigger: 'div.js_question-wrapper:contains("Q2")',
+        trigger: 'div.o_survey_question:contains("Q2")',
     }, {
         content: 'Click on "Continue" button',
         trigger: 'button.btn:contains("Continue")',
         run: "click",
     }, {
         content: 'Check if question is Q1 again (should loop on skipped questions)',
-        trigger: 'div.js_question-wrapper:contains("Q1")',
+        trigger: 'div.o_survey_question:contains("Q1")',
     }, {
         content: 'Answer Q1',
-        trigger: 'div.js_question-wrapper:contains("Q1") label:contains("Answer 2")',
+        trigger: 'div.o_survey_question:contains("Q1") label:contains("Answer 2")',
         run: "click",
     }, {
         content: 'Check if the visible question is the skipped question Q2',
-        trigger: 'div.js_question-wrapper:contains("Q2")',
+        trigger: 'div.o_survey_question:contains("Q2")',
     }, {
         content: 'Answer Q2',
-        trigger: 'div.js_question-wrapper:contains("Q2") label:contains("Answer 3")',
+        trigger: 'div.o_survey_question:contains("Q2") label:contains("Answer 3")',
         run: "click",
     }, {
         content: 'Check if the visible question is the indirectly skipped mandatory conditional question Q4',
-        trigger: 'div.js_question-wrapper:contains("Q4")',
+        trigger: 'div.o_survey_question:contains("Q4")',
     }, {
         content: 'Answer Q4',
-        trigger: 'div.js_question-wrapper:contains("Q4") label:contains("Answer 1")',
+        trigger: 'div.o_survey_question:contains("Q4") label:contains("Answer 1")',
         run: "click",
     }, {
         content: 'Check if the visible question is the indirectly skipped non-mandatory conditional question Q5',
-        trigger: 'div.js_question-wrapper:contains("Q5")',
+        trigger: 'div.o_survey_question:contains("Q5")',
     }, {
         content: 'Answer Q5',
-        trigger: 'div.js_question-wrapper:contains("Q5") label:contains("Answer 1")',
+        trigger: 'div.o_survey_question:contains("Q5") label:contains("Answer 1")',
         run: "click",
     }, {
         content: 'Click on Submit',
