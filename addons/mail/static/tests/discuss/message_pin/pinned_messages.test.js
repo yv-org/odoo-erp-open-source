@@ -8,6 +8,7 @@ import {
     startServer,
 } from "@mail/../tests/mail_test_helpers";
 import { describe, test, expect } from "@odoo/hoot";
+import { rightClick } from "@odoo/hoot-dom";
 import { disableAnimations } from "@odoo/hoot-mock";
 
 describe.current.tags("desktop");
@@ -188,4 +189,31 @@ test("Internal user can see unpin button", async () => {
     await openDiscuss(channelId);
     await click(".o-mail-Message [title='Expand']");
     await assertPinnedPanelUnpinCount(1);
+});
+
+test("Right-click on pinned messages keeps single dropdown", async () => {
+    const pyEnv = await startServer();
+    const channelId = pyEnv["discuss.channel"].create({ name: "General" });
+    pyEnv["mail.message"].create([
+        {
+            body: "Pinned message 1",
+            model: "discuss.channel",
+            res_id: channelId,
+            pinned_at: "2024-01-01 10:00:00",
+        },
+        {
+            body: "Pinned message 2",
+            model: "discuss.channel",
+            res_id: channelId,
+            pinned_at: "2024-01-01 10:05:00",
+        },
+    ]);
+    await start();
+    await openDiscuss(channelId);
+    await click(".o-mail-DiscussContent-header button[title='Pinned Messages']");
+    await contains(".o-discuss-PinnedMessagesPanel .o-mail-Message", { count: 2 });
+    await rightClick(".o-discuss-PinnedMessagesPanel .o-mail-Message:eq(0)");
+    await contains(".dropdown-menu");
+    await rightClick(".o-discuss-PinnedMessagesPanel .o-mail-Message:eq(1)");
+    await contains(".dropdown-menu");
 });
