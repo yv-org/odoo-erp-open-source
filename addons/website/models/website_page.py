@@ -53,6 +53,13 @@ class WebsitePage(models.Model):
     is_new_page_template = fields.Boolean(string="New Page Template", help='Add this page to the "+New" page templates. It will be added to the "Custom" category.')
     parent_id = fields.Many2one('website.page', string="Parent Page")
     parent_ids = fields.Many2many('website.page', compute='_compute_parent_ids')
+    title = fields.Char('Page Title', compute="_compute_title", store=True, translate=True, readonly=False)
+
+    @api.depends('name')
+    def _compute_title(self):
+        self.title = False
+        for page in self.with_context(lang='en_US'):
+            page.title = page.name
 
     # don't use mixin website_id but use website_id on ir.ui.view instead
     website_id = fields.Many2one(related='view_id.website_id', store=True, readonly=False, ondelete='cascade')
@@ -229,10 +236,10 @@ class WebsitePage(models.Model):
                 [('group_ids', '=', False)], [('group_ids', 'in', self.env.user.group_ids.ids)]
             ]))
 
-        search_fields = ['name', 'url']
-        fetch_fields = ['id', 'name', 'url']
+        search_fields = ['title', 'url']
+        fetch_fields = ['id', 'title', 'url']
         mapping = {
-            'name': {'name': 'name', 'type': 'text', 'match': True},
+            'name': {'name': 'title', 'type': 'text', 'match': True},
             'website_url': {'name': 'url', 'type': 'text', 'truncate': False},
         }
         if with_description:
