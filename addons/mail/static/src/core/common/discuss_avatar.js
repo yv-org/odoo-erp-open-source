@@ -47,10 +47,10 @@ export class DiscussAvatar extends Component {
     }
 
     get showIcon() {
-        if (this.channel) {
+        if (this.channel && this.channel.correspondent?.im_status) {
             return this.channel.showThreadIcon({ ignoreTyping: !this.props.typing });
         }
-        if (this.props.member || this.props.persona) {
+        if (this.props.member?.persona.im_status || this.props.persona?.im_status) {
             return true;
         }
         return false;
