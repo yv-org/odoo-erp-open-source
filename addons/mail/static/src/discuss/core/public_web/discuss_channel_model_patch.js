@@ -155,15 +155,13 @@ const discussChannelPatch = {
      * @param {import("models").Message} message
      */
     async notifyMessageToUser(message) {
-        const channel_notifications =
-            this.self_member_id?.custom_notifications || this.store.settings.channel_notifications;
         if (
             !this.self_member_id?.mute_until_dt &&
             this.store.self.im_status !== "busy" &&
             (this.channel_type !== "channel" ||
                 (this.channel_type === "channel" &&
-                    (channel_notifications === "all" ||
-                        (channel_notifications === "mentions" &&
+                    (this.channelNotifications === "all" ||
+                        (this.channelNotifications === "mentions" &&
                             message.partner_ids?.includes(this.store.self)))))
         ) {
             if (this.inChathubOnNewMessage) {

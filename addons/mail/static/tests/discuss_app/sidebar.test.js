@@ -1228,8 +1228,8 @@ test("Sidebar channels show correct notification counter based on settings", asy
     ]);
     await start();
     await openDiscuss();
-    await contains(".o-mail-DiscussSidebarChannel:contains(Mentions) .badge:text('2')");
-    await contains(".o-mail-DiscussSidebarChannel:contains(Regular) .badge:text('1')");
+    await contains(".o-mail-DiscussSidebarChannel:contains(Mentions) .badge:text('1')");
+    await contains(".o-mail-DiscussSidebarChannel:contains(Regular) .badge", { count: 0 });
     rpc("/discuss/settings/custom_notifications", { custom_notifications: false }); // default: @mention only
     await contains(".o-mail-DiscussSidebarChannel:contains(Mentions) .badge:text('1')");
     await contains(".o-mail-DiscussSidebarChannel:contains(Regular) .badge", { count: 0 });
@@ -1275,4 +1275,61 @@ test("sidebar category toggle is visually disabled when no visible channels", as
     await contains(
         ".o-mail-DiscussSidebarCategory-toggler:disabled:contains('Channels') i.oi-chevron-right"
     );
+});
+
+test("group chats show correct notification counter based on mute setting", async () => {
+    const pyEnv = await startServer();
+    const partnerId = pyEnv["res.partner"].create({ name: "Chuck" });
+    const MentionsGroupId = pyEnv["discuss.channel"].create({
+        channel_member_ids: [
+            Command.create({ partner_id: serverState.partnerId }),
+            Command.create({ partner_id: partnerId }),
+        ],
+        channel_type: "group",
+        name: "Mentions",
+    });
+    const regularGroupId = pyEnv["discuss.channel"].create({
+        channel_member_ids: [
+            Command.create({ partner_id: serverState.partnerId }),
+            Command.create({ partner_id: partnerId }),
+        ],
+        channel_type: "group",
+        name: "Regular",
+    });
+    const mentionMessageId = pyEnv["mail.message"].create({
+        author_id: partnerId,
+        model: "discuss.channel",
+        res_id: MentionsGroupId,
+        body: "@Mitchell Admin",
+        needaction: true,
+    });
+    pyEnv["mail.notification"].create([
+        {
+            mail_message_id: mentionMessageId,
+            notification_type: "inbox",
+            res_partner_id: serverState.partnerId,
+        },
+    ]);
+    pyEnv["mail.message"].create([
+        {
+            author_id: partnerId,
+            model: "discuss.channel",
+            res_id: MentionsGroupId,
+            body: "test",
+        },
+        {
+            author_id: partnerId,
+            model: "discuss.channel",
+            res_id: regularGroupId,
+            body: "test",
+        },
+    ]);
+    await start();
+    await openDiscuss();
+    await contains(".o-mail-DiscussSidebarChannel:contains(Mentions) .badge:text('2')");
+    await contains(".o-mail-DiscussSidebarChannel:contains(Regular) .badge:text('1')");
+    rpc("/discuss/settings/mute", { minutes: -1, channel_id: MentionsGroupId });
+    rpc("/discuss/settings/mute", { minutes: -1, channel_id: regularGroupId });
+    await contains(".o-mail-DiscussSidebarChannel:contains(Mentions) .badge:text('1')");
+    await contains(".o-mail-DiscussSidebarChannel:contains(Regular) .badge", { count: 0 });
 });
