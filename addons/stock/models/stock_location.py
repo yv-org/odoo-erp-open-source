@@ -368,7 +368,7 @@ class Location(models.Model):
             putaway_location = putaway_rules._get_putaway_location(product, quantity, package, packaging, qty_by_location)
 
         if not putaway_location:
-            putaway_location = locations[0] if locations and self.usage == 'view' else self
+            putaway_location = locations.filtered(lambda l: l._child_of(self))[0] if locations and self.usage == 'view' else self
 
         return putaway_location
 

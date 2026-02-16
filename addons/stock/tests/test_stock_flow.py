@@ -4,7 +4,7 @@ from odoo.addons.stock.tests.common import TestStockCommon
 from odoo.exceptions import ValidationError
 from odoo.tests import Form, tagged
 from odoo.tools import mute_logger, float_round
-from odoo import fields
+from odoo import Command, fields
 
 
 class TestStockFlow(TestStockCommon):
@@ -2598,6 +2598,58 @@ class TestStockFlow(TestStockCommon):
         backorder_wizard.process()
         bo = self.env['stock.picking'].search([('backorder_id', '=', picking.id)])
         self.assertEqual(bo.state, 'assigned')
+
+    def test_multiple_moves_with_different_destinations_putaway_strategy(self):
+        '''
+        Ensure that, when assigning a batch of moves with different destinations,
+        putaway strategy correctly defaults to child locations.
+        '''
+        view_a, view_b = self.env['stock.location'].create([{
+            'name': 'View A',
+            'usage': 'view',
+            'location_id': self.warehouse_1.lot_stock_id.id,
+        }, {
+            'name': 'View B',
+            'usage': 'view',
+            'location_id': self.warehouse_1.lot_stock_id.id,
+        }])
+        child_a, child_b = self.env['stock.location'].create([{
+            'name': 'Child A',
+            'usage': 'internal',
+            'location_id': view_a.id,
+        }, {
+            'name': 'Child B',
+            'usage': 'internal',
+            'location_id': view_b.id,
+        }])
+        batch = self.env['stock.picking'].create([{
+            'location_id': self.partner.property_stock_supplier.id,
+            'location_dest_id': view_a.id,
+            'picking_type_id': self.warehouse_1.in_type_id.id,
+            'state': 'draft',
+            'move_ids': [Command.create({
+                'name': 'SML should end up in Child A',
+                'location_id': self.partner.property_stock_supplier.id,
+                'location_dest_id': view_a.id,
+                'product_id': self.productA.id,
+                'product_uom_qty': 1.0,
+            })],
+        }, {
+            'location_id': self.partner.property_stock_supplier.id,
+            'location_dest_id': view_b.id,
+            'picking_type_id': self.warehouse_1.in_type_id.id,
+            'state': 'draft',
+            'move_ids': [Command.create({
+                'name': 'SML should end up in Child B',
+                'location_id': self.partner.property_stock_supplier.id,
+                'location_dest_id': view_b.id,
+                'product_id': self.productB.id,
+                'product_uom_qty': 1.0,
+            })],
+        }])
+        batch.action_confirm()
+        self.assertEqual(batch.move_ids.move_line_ids.location_dest_id.ids, (child_a | child_b).ids)
+
 
 @tagged('-at_install', 'post_install')
 class TestStockFlowPostInstall(TestStockCommon):
