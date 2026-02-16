@@ -210,3 +210,14 @@ export function checkNthProduct(n, name) {
         trigger: `.product_list .o_self_product_box:nth-child(${n}) span:contains('${name}')`,
     };
 }
+
+export function optionalProductsIsThere() {
+    return {
+        content: "Check if optional product is there",
+        trigger: ".o_self_optional_product_page",
+    };
+}
+
+export function clickOptionalProduct(productName) {
+    return [optionalProductsIsThere(), clickProduct(productName)];
+}
