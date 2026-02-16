@@ -29,7 +29,8 @@ class ProductTemplate(models.Model):
             'loyalty.gift_card_product_50',
             'loyalty.ewallet_product_50',
         ])
-        special_display_products = self.env['product.product'].browse(loyality_products)
+        # sudo(): to avoid scenario when above products are limited to a company
+        special_display_products = self.env['product.product'].sudo().browse(loyality_products)
         # Include trigger products from loyalty programs of type 'gift_card' or 'ewallet'
         special_display_products += self.env['loyalty.program'].search([
             ('program_type', 'in', ['gift_card', 'ewallet']),
