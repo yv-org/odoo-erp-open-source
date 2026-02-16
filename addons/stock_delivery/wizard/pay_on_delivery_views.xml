@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="pay_on_delivery_form" model="ir.ui.view">
+        <field name="name">pay.on.delivery</field>
+        <field name="model">pay.on.delivery</field>
+        <field name="arch" type="xml">
+            <form string="Pay on Delivery">
+                A payment of <field name="amount_on_delivery" widget="monetary"/> must be
+                collected<t invisible="picking_ids.length == 1">
+                    for the delivery of <field name="next_picking_id"/>
+                </t>.
+                <footer>
+                    <button
+                        name="action_confirm_next_payment_and_validate_pickings"
+                        type="object"
+                        string="Confirm Payment"
+                        class="btn btn-primary"
+                        data-hotkey="q"
+                    />
+                    <button special="cancel" string="Cancel" data-hotkey="x"/>
+                </footer>
+                <field name="currency_id" invisible="1"/>
+            </form>
+        </field>
+    </record>
+
+</odoo>

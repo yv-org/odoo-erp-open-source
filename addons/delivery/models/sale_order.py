@@ -4,6 +4,7 @@ import json
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.fields import Domain
 
 
 class SaleOrder(models.Model):
@@ -16,6 +17,13 @@ class SaleOrder(models.Model):
     recompute_delivery_price = fields.Boolean('Delivery cost should be recomputed')
     is_all_service = fields.Boolean("Service Product", compute="_compute_is_service_products")
     shipping_weight = fields.Float("Shipping Weight", compute="_compute_shipping_weight", store=True, readonly=False)
+
+    pending_delivery_transaction_ids = fields.Many2many(
+        comodel_name='payment.transaction',
+        compute='_compute_pending_delivery_transaction_ids',
+        compute_sudo=True,
+    )
+    amount_on_delivery = fields.Monetary(compute='_compute_amount_on_delivery')
 
     def _compute_partner_shipping_id(self):
         """ Override to reset the delivery address when a pickup location was selected. """
@@ -38,6 +46,33 @@ class SaleOrder(models.Model):
     def _compute_delivery_state(self):
         for order in self:
             order.delivery_set = any(line.is_delivery for line in order.order_line)
+
+    @api.depends('transaction_ids')
+    def _compute_pending_delivery_transaction_ids(self):
+        pms_at_delivery = self.env['payment.method']._get_payment_method_at_delivery_codes()
+        pending_delivery_tx = self.transaction_ids.filtered_domain(
+            Domain([('payment_method_id.code', 'in', pms_at_delivery), ('state', '=', 'pending')])
+        )
+        for order in self:
+            order.pending_delivery_transaction_ids = order.transaction_ids & pending_delivery_tx
+
+    @api.depends('order_line', 'amount_paid')  # TODO: figure out the correct dependencies
+    def _compute_amount_on_delivery(self):
+        deliverable_lines = self._get_deliverable_lines()
+        qty_delivered_by_line = deliverable_lines._prepare_qty_delivered()
+        for order in self:
+            unpaid_base_amount = order._get_undeliverable_amount_total() - order.amount_paid
+
+            order.amount_on_delivery = max(
+                unpaid_base_amount
+                + sum(
+                    qty_delivered_by_line.get(line, line.product_uom_qty)
+                    / line.product_uom_qty
+                    * line.price_total
+                    for line in order.order_line & deliverable_lines
+                ),
+                0,
+            )
 
     @api.onchange('order_line', 'partner_id', 'partner_shipping_id')
     def onchange_order_line(self):
@@ -103,7 +138,8 @@ class SaleOrder(models.Model):
         :rtype: dict
         """
         self.ensure_one()
-        if country:
+        if zip_code:
+            assert country  # country is required if zip_code is provided.
             partner_address = self.env['res.partner'].new({
                 'active': False,
                 'country_id': country.id,
@@ -127,15 +163,8 @@ class SaleOrder(models.Model):
         view_id = self.env.ref('delivery.choose_delivery_carrier_view_form').id
         if self.env.context.get('carrier_recompute'):
             name = _('Update shipping cost')
-            carrier = self.carrier_id
         else:
             name = _('Add a delivery method')
-            shipping_partner_id = self.with_company(self.company_id).partner_shipping_id
-            carrier_property = (
-                shipping_partner_id.property_delivery_carrier_id
-                or shipping_partner_id.commercial_partner_id.property_delivery_carrier_id
-            )
-            carrier = carrier_property.available_carriers(self.partner_shipping_id, self)
         return {
             'name': name,
             'type': 'ir.actions.act_window',
@@ -146,9 +175,9 @@ class SaleOrder(models.Model):
             'target': 'new',
             'context': {
                 'default_order_id': self.id,
-                'default_carrier_id': carrier.id,
-                'default_total_weight': self._get_estimated_weight()
-            }
+                'default_carrier_id': self.carrier_id,
+                'default_total_weight': self._get_estimated_weight(),
+            },
         }
 
     def _action_confirm(self):
@@ -199,6 +228,35 @@ class SaleOrder(models.Model):
             order.with_context(update_delivery_shipping_partner=True).write({'partner_shipping_id': shipping_partner})
         return super()._action_confirm()
 
+    def action_confirm_payment_on_delivery(self, message=None):
+        """Mark the last pending delivery transaction as done and trigger post-processing so payment
+        records are created immediately. Other pending transactions are canceled.
+
+        :param str message: Optionally, a message to be posted on related records of the last
+            transaction.
+        :raises UserError: If no pending delivery transaction is found.
+        :return: An action dict to display a notification of confirmation.
+        :rtype: dict
+        """
+        delivered_txs = (
+            self.pending_delivery_transaction_ids._confirm_payment_on_delivery_and_post_process()
+        )
+        # `pending_delivery_transaction_ids` depends on `transaction_ids` which haven't changed just
+        # because we post processed them.
+        self.invalidate_recordset(('pending_delivery_transaction_ids',), flush=False)
+        if message:
+            delivered_txs._log_message_on_linked_documents(message)
+
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'type': 'success',
+                'message': self.env._("The payment was collected successfully!"),
+                'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'},
+            },
+        }
+
     def _prepare_delivery_line_vals(self, carrier, price_unit):
         context = {}
         if self.partner_id:
@@ -247,9 +305,27 @@ class SaleOrder(models.Model):
     def _get_estimated_weight(self):
         self.ensure_one()
         weight = 0.0
-        for order_line in self.order_line.filtered(lambda l: l.product_id.type == 'consu' and not l.is_delivery and not l.display_type and l.product_uom_qty > 0):
+        for order_line in self._get_deliverable_lines():
             weight += order_line.product_qty * order_line.product_id.weight
         return weight
+
+    def _get_deliverable_lines(self):
+        return self.order_line.filtered_domain(self._get_deliverable_lines_domain())
+
+    @api.model
+    def _get_deliverable_lines_domain(self):
+        return Domain([
+            ('product_id.type', '=', 'consu'),
+            ('is_delivery', '=', False),
+            ('display_type', '=', False),
+            ('product_uom_qty', '>', 0),
+        ])
+
+    def _get_undeliverable_amount_total(self):
+        return sum(
+            line.price_total
+            for line in self.order_line.filtered_domain(~self._get_deliverable_lines_domain())
+        )
 
     def _update_order_line_info(self, product_id, quantity, **kwargs):
         """ Override of `sale` to recompute the delivery prices.

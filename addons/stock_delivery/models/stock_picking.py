@@ -30,6 +30,7 @@ class StockPicking(models.Model):
     return_label_ids = fields.One2many('ir.attachment', compute='_compute_return_label')
     destination_country_code = fields.Char(related='partner_id.country_id.code', string="Destination Country")
     integration_level = fields.Selection(related='carrier_id.integration_level')
+    amount_on_delivery = fields.Float(compute='_compute_amount_on_delivery')
 
     @api.depends('partner_id', 'carrier_id.max_weight', 'carrier_id.max_volume', 'carrier_id.must_have_tag_ids', 'carrier_id.excluded_tag_ids', 'move_ids.product_id.product_tag_ids', 'move_ids.product_id.weight', 'move_ids.product_id.volume')
     def _compute_allowed_carrier_ids(self):
@@ -57,6 +58,30 @@ class StockPicking(models.Model):
             else:
                 picking.return_label_ids = False
 
+    @api.depends(
+        'move_ids.quantity',
+        'move_ids.sale_line_id.product_uom_qty',
+        'move_ids.sale_line_id.price_total',
+    )
+    def _compute_amount_on_delivery(self):
+        for picking in self.filtered('sale_id'):
+            base_amount = picking.sale_id._get_undeliverable_amount_total()
+            unpaid_base_amount = base_amount - picking.sale_id.amount_paid
+
+            picking.amount_on_delivery = max(
+                unpaid_base_amount
+                + sum(
+                    move.uom_id._compute_quantity(
+                        move.quantity, sale_line.product_uom_id, rounding_method='HALF-UP'
+                    )
+                    / sale_line.product_uom_qty
+                    * sale_line.price_total
+                    for move in picking.move_ids
+                    if (sale_line := move.sale_line_id) and sale_line.product_uom_qty
+                ),
+                0,
+            )
+
     def get_multiple_carrier_tracking(self):
         self.ensure_one()
         try:
@@ -69,10 +94,53 @@ class StockPicking(models.Model):
         for picking in self:
             picking.weight = sum(move.weight for move in picking.move_ids if move.state != 'cancel')
 
+    def action_confirm_payment_on_delivery(self):
+        """Confirm the pending payments of the linked sales orders, and log a message on both the
+        current pickings and the linked sales orders to trace the action.
+
+        :raises UserError: If a picking is not linked to a sale order.
+        :raises UserError: If no pending delivery transaction is found.
+        :return: An action dict to display a success notification.
+        :rtype: dict
+        """
+        if not self.sale_id:
+            raise UserError(self.env._("The picking is not linked to a sale order."))
+
+        res = {}
+        for order, pickings in self.grouped('sale_id').items():
+            res = order.action_confirm_payment_on_delivery(
+                message=self.env._(
+                    "Payment collected on the delivery of %(pickings)s.",
+                    pickings=Markup(", ").join(picking._get_html_link() for picking in pickings),
+                )
+            )
+
+            message_body = self.env._(
+                "Payment collected for %(order)s.", order=order._get_html_link()
+            )
+            for picking in pickings:
+                picking.message_post(body=message_body)
+
+        return res
+
+    def _pre_action_done_hook(self):
+        res = super()._pre_action_done_hook()
+        if res is not True:
+            return res
+        return self.env['pay.on.delivery']._open_pay_on_delivery_form(self)
+
+    def _action_done(self):
+        if confirmed_pickings := (
+            self & self.browse(self.env.context.get('payment_confirmed_picking_ids'))
+        ):
+            confirmed_pickings.action_confirm_payment_on_delivery()
+        return super()._action_done()
+
     def button_validate(self):
         res = super().button_validate()
         if res is not True:
             return res
+        # FIXME: this won't run if the next action is to print the picking report
         for picking in self:
             # `_get_new_picking_values` is used to propagate the carrier before a picking is created (i.e. carrier is set on an SO).
             # Whereas this case handles the propagation of carrier after the picking validation as the carrier maybe set
