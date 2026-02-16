@@ -1059,9 +1059,9 @@ describe("Selection collapsed", () => {
                 ),
                 stepFunction: deleteForward,
                 contentAfter: unformat(
-                    `<p>ab[]</p>
+                    `<p>ab</p>
                         <table><tbody>
-                            <tr><td>cd</td><td>ef</td></tr>
+                            <tr><td>[]cd</td><td>ef</td></tr>
                             <tr><td>gh</td><td>ij</td></tr>
                         </tbody></table>
                         <p>kl</p>`

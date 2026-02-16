@@ -1,6 +1,6 @@
 import { Plugin } from "@html_editor/plugin";
 import { baseContainerGlobalSelector } from "@html_editor/utils/base_container";
-import { isBlock } from "@html_editor/utils/blocks";
+import { closestBlock, isBlock } from "@html_editor/utils/blocks";
 import { fillShrunkPhrasingParent, removeClass } from "@html_editor/utils/dom";
 import {
     getDeepestPosition,
@@ -87,6 +87,12 @@ export class TablePlugin extends Plugin {
         tab_overrides: withSequence(20, this.handleTab.bind(this)),
         shift_tab_overrides: withSequence(20, this.handleShiftTab.bind(this)),
         delete_range_overrides: this.handleDeleteRange.bind(this),
+        delete_backward_overrides: (range) => {
+            return this.handleDelete(range, true);
+        },
+        delete_forward_overrides: (range) => {
+            return this.handleDelete(range, false);
+        },
         color_apply_overrides: this.applyTableColor.bind(this),
 
         unremovable_node_predicates: isUnremovableTableComponent,
@@ -476,6 +482,52 @@ export class TablePlugin extends Plugin {
         }
 
         return false;
+    }
+
+    /**
+     * Handles delete backward/forward when range crosses a table boundary
+     * to prevent unintended removal of table cell base containers caused
+     * by fake line break (<br>) normalization.
+     *
+     * @param {boolean} isBackward true = backward, false = forward
+     */
+    handleDelete({ startContainer, startOffset, endContainer, endOffset }, isBackward) {
+        if (startContainer === endContainer) {
+            return;
+        }
+        const tableContainer = isBackward ? startContainer : endContainer;
+        const outerContainer = isBackward ? endContainer : startContainer;
+
+        const table = closestElement(tableContainer, "table");
+        if (!table) {
+            return;
+        }
+
+        const outerBlock = closestBlock(outerContainer);
+        // Ignore if:
+        // - both caret positions are inside same table
+        // - outer caret position already belongs to another table
+        if (table.contains(outerBlock) || closestElement(outerBlock, "table")) {
+            return;
+        }
+
+        if (isEmptyBlock(outerBlock)) {
+            if (isBackward) {
+                [endContainer, endOffset] = rightPos(endContainer, endOffset);
+            } else {
+                [startContainer, startOffset] = leftPos(startContainer, startOffset);
+            }
+        }
+        let range = { startContainer, startOffset, endContainer, endOffset };
+        range = this.dependencies.delete.deleteRange(range);
+
+        let [anchorNode, anchorOffset] = isBackward
+            ? [range.startContainer, range.startOffset]
+            : [range.endContainer, range.endOffset];
+
+        [anchorNode, anchorOffset] = getDeepestPosition(anchorNode, anchorOffset);
+        this.dependencies.selection.setSelection({ anchorNode, anchorOffset });
+        return true;
     }
 
     /**

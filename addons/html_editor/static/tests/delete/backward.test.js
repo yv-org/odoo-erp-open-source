@@ -1435,9 +1435,9 @@ describe("Selection collapsed", () => {
                     `<p>ab</p>
                         <table><tbody>
                             <tr><td>cd</td><td>ef</td></tr>
-                            <tr><td>gh</td><td>ij</td></tr>
+                            <tr><td>gh</td><td>ij[]</td></tr>
                         </tbody></table>
-                        <p>[]kl</p>`
+                        <p>kl</p>`
                 ),
             });
         });
@@ -1460,6 +1460,30 @@ describe("Selection collapsed", () => {
                             <tr><td>gh</td><td>ij</td></tr>
                         </tbody></table>
                         <p>kl</p>`
+                ),
+            });
+        });
+
+        test("should move cursor to last table cell when backspace from blockquote", async () => {
+            await testEditor({
+                contentBefore: unformat(
+                    `<blockquote>
+                        <table><tbody>
+                            <tr><td>cd</td><td>ef</td></tr>
+                            <tr><td>gh</td><td>ij</td></tr>
+                        </tbody></table>
+                        []<br>
+                    </blockquote>`
+                ),
+                stepFunction: deleteBackward,
+                contentAfter: unformat(
+                    `<blockquote>
+                        <table><tbody>
+                            <tr><td>cd</td><td>ef</td></tr>
+                            <tr><td>gh</td><td>ij[]</td></tr>
+                        </tbody></table>
+                        <br>
+                    </blockquote>`
                 ),
             });
         });
@@ -2063,6 +2087,14 @@ describe("Selection not collapsed", () => {
             stepFunction: deleteBackward,
             contentAfter: `<div><br></div><div>[]<br></div>`,
             config: { baseContainer: "DIV" },
+        });
+    });
+
+    test("should not remove blockquote when it contains content on Backspace", async () => {
+        await testEditor({
+            contentBefore: `<blockquote><img>[]</blockquote>`,
+            stepFunction: deleteBackward,
+            contentAfter: `<blockquote>[]<br></blockquote>`,
         });
     });
 
