@@ -71,22 +71,6 @@
                     </group>
                     <notebook>
                         <page string="Working Hours" name="working_hours">
-                            <group>
-                                <group>
-                                    <label for="hours_per_day" string="Avg"/>
-                                    <div class="d-flex">
-                                        <field name="hours_per_day" nolabel="1" style="width: 6ch;" widget="float_time" readonly="1"/>
-                                        <span class="ms-2">hours/day</span>
-                                    </div>
-                                </group>
-                                <group>
-                                    <label for="hours_per_week" string="Total"/>
-                                    <div class="d-flex">
-                                        <field name="hours_per_week" nolabel="1" style="width: 6ch;" widget="float_time" readonly="1"/>
-                                        <span class="ms-2">hours/week</span>
-                                    </div>
-                                </group>
-                            </group>
                             <field name="attendance_ids" widget="section_one2many"/>
                         </page>
                     </notebook>

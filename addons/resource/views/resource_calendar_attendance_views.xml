@@ -9,8 +9,8 @@
                 <field name="display_type" column_invisible="True"/>
                 <field name="dayofweek"/>
                 <field name="duration_hours" sum="Hours per Week" force_save="1" widget="float_time"/>
-                <field name="hour_from" widget="float_time" optional="hidden"/>
-                <field name="hour_to" widget="float_time" optional="hidden"/>
+                <field name="hour_from" widget="float_time" optional="hidden" decoration-muted="hour_from == hour_to"/>
+                <field name="hour_to" widget="float_time" optional="hidden" decoration-muted="hour_from == hour_to"/>
             </list>
         </field>
     </record>
@@ -25,8 +25,8 @@
                     <field name="dayofweek"/>
                     <label for="hour_from" string="Hours"/>
                     <div id="resource_attendance_hours" class="o_row">
-                        <field name="hour_from" widget="float_time"/> -
-                        <field name="hour_to" widget="float_time"/>
+                        <field name="hour_from" widget="float_time" decoration-muted="hour_from == hour_to"/> -
+                        <field name="hour_to" widget="float_time" decoration-muted="hour_from == hour_to"/>
                     </div>
                 </group>
                 </sheet>
