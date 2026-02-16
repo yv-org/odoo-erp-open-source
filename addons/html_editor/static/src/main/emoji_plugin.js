@@ -37,7 +37,7 @@ export class EmojiPlugin extends Plugin {
         await super.setup();
         this.overlay = this.dependencies.overlay.createOverlay(EmojiPicker, {
             hasAutofocus: true,
-            className: "popover",
+            className: "popover o-EmojiPicker-popover",
         });
         this.match = undefined;
         await loadEmoji();

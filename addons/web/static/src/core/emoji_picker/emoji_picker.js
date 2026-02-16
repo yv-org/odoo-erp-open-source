@@ -530,7 +530,7 @@ export function usePicker(PickerComponent, ref, props, options = {}) {
     const popover = usePopover(PickerComponent, {
         ...newOptions,
         animation: false,
-        popoverClass: options.popoverClass ?? "" + " bg-100 border border-secondary",
+        popoverClass: options.popoverClass ?? "" + " o-EmojiPicker-popover bg-100 border border-secondary",
     });
     props.storeScroll = {
         scrollValue: 0,
