@@ -41,5 +41,8 @@
                 </button>
             </t>
         </xpath>
+        <xpath expr="//button[hasclass('cancel-order-button')]" position="attributes">
+            <attribute name="t-att-disabled">pos.config.module_pos_restaurant and !pos.getOrder()?.getOrderlines()?.length</attribute>
+        </xpath>
     </t>
 </templates>

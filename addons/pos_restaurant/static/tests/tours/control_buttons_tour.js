@@ -19,6 +19,13 @@ registry.category("web_tour.tours").add("ControlButtonsTour", {
             Chrome.startPoS(),
             Dialog.confirm("Open Register"),
             FloorScreen.clickTable("2"),
+            ProductScreen.clickControlButtonMore(),
+            // check that cancel order button is disabled if there is no orderline in the order
+            {
+                content: "Check that cancel order button is disabled",
+                trigger: ".control-buttons .cancel-order-button:disabled",
+            },
+            Dialog.cancel(),
             ProductScreen.addOrderline("Water", "5", "2", "10.0"),
             Chrome.clickPlanButton(),
             FloorScreen.clickTable("4"),
