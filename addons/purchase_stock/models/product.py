@@ -246,6 +246,12 @@ class ProductProduct(models.Model):
             routes |= buy_routes
         return routes
 
+    def _get_product_price_and_data(self, match_seller=False, use_standard_price=True, date=False, order=False, **kwargs):
+        """ Fetch the product's data used by the purchase's catalog."""
+        res = super()._get_product_price_and_data(match_seller, use_standard_price, date, order, **kwargs)
+        res["suggested_qty"] = self.suggested_qty
+        return res
+
 
 class ProductSupplierinfo(models.Model):
     _inherit = 'product.supplierinfo'

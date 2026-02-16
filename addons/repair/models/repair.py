@@ -750,12 +750,8 @@ class RepairOrder(models.Model):
     def _get_product_catalog_order_data(self, products, **kwargs):
         product_catalog = super()._get_product_catalog_order_data(products, **kwargs)
         for product in products:
-            product_catalog[product.id] |= self._get_product_price_and_data(product)
+            product_catalog[product.id] |= product._get_product_price_and_data(use_standard_price=False)
         return product_catalog
-
-    def _get_product_price_and_data(self, product):
-        self.ensure_one()
-        return {'price': product.list_price}
 
     def _get_product_catalog_record_lines(self, product_ids, **kwargs):
         grouped_lines = defaultdict(lambda: self.env['stock.move'])
@@ -769,7 +765,7 @@ class RepairOrder(models.Model):
     def _is_display_stock_in_catalog(self):
         return True
 
-    def _update_order_line_info(self, product_id, quantity, **kwargs):
+    def _update_order_line_info(self, product_id, quantity, uom_id=False, **kwargs):
         move = self.move_ids.filtered(lambda e: e.product_id.id == product_id)
         if move:
             if quantity != 0:
@@ -786,7 +782,7 @@ class RepairOrder(models.Model):
                 'repair_line_type': 'add'
             })
 
-        return self.env['product.product'].browse(product_id).list_price
+        return {'price': self.env['product.product'].browse(product_id).list_price}
 
     # ------------------------------------------------------------
     # MAIL.THREAD
