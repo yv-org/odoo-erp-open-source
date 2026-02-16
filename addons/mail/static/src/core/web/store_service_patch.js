@@ -168,17 +168,20 @@ const StorePatch = {
         const isLinkHandledBySuper = super.handleClickOnLink(...arguments);
         if (!isLinkHandledBySuper && ev.target.tagName === "A" && id && model) {
             ev.preventDefault();
-            Promise.resolve(
-                this.env.services.action.doAction({
-                    type: "ir.actions.act_window",
-                    res_model: model,
-                    views: [[false, "form"]],
-                    res_id: id,
-                })
-            ).then(() => this.onLinkFollowed(thread));
+            this._handleClickOnRecord(ev, model, id, thread);
             return true;
         }
         return false;
+    },
+    async _handleClickOnRecord(ev, model, id, thread) {
+        return Promise.resolve(
+            this.env.services.action.doAction({
+                type: "ir.actions.act_window",
+                res_model: model,
+                views: [[false, "form"]],
+                res_id: id,
+            })
+        ).then(() => this.onLinkFollowed(thread));
     },
     /** @param {import("models").Thread} fromThread */
     onLinkFollowed(fromThread) {},

@@ -175,7 +175,7 @@ export class ChannelInvitation extends Component {
     }
 
     async onClickCopy(ev) {
-        let notification = _t("Invitation link copied!");
+        let notification = _t("Invitation link copied");
         let type = "success";
         const clipboard = this.env.inDiscussCallView?.isPip
             ? this.rtc.pipService.pipWindow?.navigator.clipboard
