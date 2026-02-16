@@ -403,8 +403,10 @@ class AccountDocumentImportMixin(models.AbstractModel):
 
     def _should_attach_to_record(self, attachment):
         """ Indicate whether a given attachment should be displayed in the record's attachments. """
-        return attachment and not attachment.res_field and attachment.mimetype in {
+        return attachment and not attachment.res_field and any(mimetype in {
             'text/csv',
+            'text/xml',
+            'application/xml',
             'application/pdf',
             'application/vnd.ms-excel',
             'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -414,7 +416,7 @@ class AccountDocumentImportMixin(models.AbstractModel):
             'application/vnd.ms-powerpoint',
             'application/vnd.openxmlformats-officedocument.presentationml.presentation',
             'application/vnd.oasis.opendocument.presentation',
-        }
+        } for mimetype in [attachment.mimetype, guess_mimetype(attachment.raw)])
 
     # -------------------------------------------------------------------------
     # Helpers to convert between ir.attachment and file_data dicts
