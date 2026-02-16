@@ -117,6 +117,9 @@ export class GallerySlider extends Interaction {
     }
 
     hide() {
+        if (!this.liEls) {
+            return;
+        }
         for (let i = 0; i < this.liEls.length; i++) {
             this.liEls[i].classList.toggle(
                 "d-none",
