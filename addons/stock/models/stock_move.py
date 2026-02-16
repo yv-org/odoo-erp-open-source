@@ -49,7 +49,7 @@ class StockMove(models.Model):
         'move_id', 'template_attribute_value_id',
         string="Never attribute Values"
     )
-    description_picking = fields.Text(string="Description Of Picking", compute='_compute_description_picking', inverse='_inverse_description_picking')
+    description_picking = fields.Text(string="Description Of Picking", compute='_compute_description_picking', inverse='_inverse_description_picking', compute_sudo=True)
     description_picking_manual = fields.Text(readonly=True)
     product_qty = fields.Float(
         'Real Quantity', compute='_compute_product_qty', inverse='_set_product_qty',
@@ -227,8 +227,7 @@ class StockMove(models.Model):
 
     @api.depends('picking_id.location_dest_id', 'is_scrap')
     def _compute_location_dest_id(self):
-        customer_loc, __ = self.env['stock.warehouse']._get_partner_locations()
-        inter_comp_location = self.env.ref('stock.stock_location_inter_company', raise_if_not_found=False)
+        customer_loc, __, inter_comp_location = self.env['stock.warehouse']._get_partner_locations()
         for move in self:
             location_dest = False
             if move.picking_id:
@@ -837,7 +836,7 @@ Please change the quantity done or the rounding precision in your settings.""",
         domains = []
         for move in self:
             domain_for_move = Domain('product_id', '=', move.product_id.id)
-            wh_ids = move.location_id.warehouse_id.ids + move.location_dest_id.warehouse_id.ids
+            wh_ids = move.sudo().location_id.warehouse_id.ids + move.sudo().location_dest_id.warehouse_id.ids
             if wh_ids:
                 domain_for_move &= Domain('warehouse_id', 'in', wh_ids)
             domains.append(domain_for_move)
@@ -1842,7 +1841,7 @@ Please change the quantity done or the rounding precision in your settings.""",
         return self.env['stock.quant']._get_available_quantity(self.product_id, location_id, lot_id=lot_id, package_id=package_id, owner_id=owner_id, strict=strict, allow_negative=allow_negative)
 
     def _get_available_move_lines_in(self):
-        move_lines_in = self.move_orig_ids.move_dest_ids.move_orig_ids.filtered(lambda m: m.state == 'done').mapped('move_line_ids')
+        move_lines_in = self.sudo().move_orig_ids.move_dest_ids.move_orig_ids.filtered(lambda m: m.state == 'done').mapped('move_line_ids')
 
         def _keys_in_groupby(ml):
             return (ml.location_dest_id, ml.lot_id, ml.result_package_id, ml.owner_id)
@@ -1857,7 +1856,7 @@ Please change the quantity done or the rounding precision in your settings.""",
         return grouped_move_lines_in
 
     def _get_available_move_lines_out(self, assigned_moves_ids, partially_available_moves_ids):
-        move_lines_out_done = (self.move_orig_ids.mapped('move_dest_ids') - self)\
+        move_lines_out_done = (self.move_orig_ids.mapped('move_dest_ids') - self).sudo()\
             .filtered(lambda m: m.state in ['done'])\
             .mapped('move_line_ids')
         # As we defer the write on the stock.move's state at the end of the loop, there
@@ -2042,7 +2041,7 @@ Please change the quantity done or the rounding precision in your settings.""",
         moves_to_cancel.state = 'cancel'
 
         for move in moves_to_cancel:
-            siblings_states = (move.move_dest_ids.mapped('move_orig_ids') - move).mapped('state')
+            siblings_states = (move.sudo().move_dest_ids.mapped('move_orig_ids') - move).mapped('state')
             if move.propagate_cancel:
                 # only cancel the next move if all my siblings are also cancelled
                 if all(state == 'cancel' for state in siblings_states):
@@ -2058,7 +2057,7 @@ Please change the quantity done or the rounding precision in your settings.""",
             else:
                 if all(state in ('done', 'cancel') for state in siblings_states):
                     move_dest_ids = move.move_dest_ids
-                    move_dest_ids.write({
+                    move_dest_ids.sudo().write({
                         'procure_method': 'make_to_stock',
                         'move_orig_ids': [Command.unlink(move.id)]
                     })
@@ -2160,7 +2159,7 @@ Please change the quantity done or the rounding precision in your settings.""",
                 qty_split = move.uom_id._compute_quantity(move.product_uom_qty - move.quantity, move.product_id.uom_id, rounding_method='HALF-UP')
                 new_move_vals = move._split(qty_split)
                 backorder_moves_vals += new_move_vals
-        backorder_moves = self.env['stock.move'].create(backorder_moves_vals)
+        backorder_moves = self.env['stock.move'].sudo().create(backorder_moves_vals)
         # The backorder moves are not yet in their own picking. We do not want to check entire packs for those
         # ones as it could messed up the result_package_id of the moves being currently validated
         backorder_moves.with_context(bypass_entire_pack=True)._action_confirm(merge=False, create_proc=False)
@@ -2180,8 +2179,8 @@ Please change the quantity done or the rounding precision in your settings.""",
         vals = {
             'product_uom_qty': qty,
             'procure_method': self.procure_method,
-            'move_dest_ids': [(4, x.id) for x in self.move_dest_ids if x.state not in ('done', 'cancel')],
-            'move_orig_ids': [(4, x.id) for x in self.move_orig_ids],
+            'move_dest_ids': [(4, x.id) for x in self.sudo().move_dest_ids if x.state not in ('done', 'cancel')],
+            'move_orig_ids': [(4, x.id) for x in self.sudo().move_orig_ids],
             'origin_returned_move_id': self.origin_returned_move_id.id,
             'price_unit': self.price_unit,
             'date_deadline': self.date_deadline,
