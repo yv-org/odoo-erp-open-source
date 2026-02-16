@@ -213,5 +213,18 @@ export class ProductProduct extends models.ServerModel {
             product_template_variant_value_ids: [],
             pos_categ_ids: [],
         },
+        {
+            id: 25,
+            product_tmpl_id: 25,
+            lst_price: 100,
+            standard_price: 0,
+            display_name: "PP Incl",
+            product_tag_ids: [],
+            barcode: false,
+            pos_categ_ids: [],
+            default_code: false,
+            product_template_attribute_value_ids: [],
+            product_template_variant_value_ids: [],
+        },
     ];
 }

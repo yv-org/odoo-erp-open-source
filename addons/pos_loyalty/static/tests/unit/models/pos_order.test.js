@@ -177,6 +177,38 @@ describe("pos.order - loyalty", () => {
         expect(result.discountable).toBe(25);
     });
 
+    describe("_getDiscountableOnCheapest", () => {
+        /**
+         * `discountable` should always be the `unit_price`,
+         * regardless of whether the product has a tax excl or incl.
+         */
+        test("With Tax Excl Product", async () => {
+            const store = await setupPosEnv();
+            const models = store.models;
+            const order = store.addNewOrder();
+
+            // Get loyalty reward #1 - type = "discount"
+            const reward = models["loyalty.reward"].get(1);
+
+            await addProductLineToOrder(store, order, { templateId: 5, productId: 5 });
+
+            // product with `price_unit` 10, and 15% tax Excl -> list_price = 10.
+            expect(order._getDiscountableOnCheapest(reward).discountable).toBe(10);
+        });
+        test("With Tax Incl Product", async () => {
+            const store = await setupPosEnv();
+            const models = store.models;
+            const order = store.addNewOrder();
+
+            const reward = models["loyalty.reward"].get(1);
+
+            // product with `price_unit` 10, and 15% tax Incl -> list_price = 10
+            await addProductLineToOrder(store, order, { templateId: 25, productId: 25 });
+
+            expect(order._getDiscountableOnCheapest(reward).discountable).toBe(10);
+        });
+    });
+
     test("_computeNItems", async () => {
         const store = await setupPosEnv();
         const models = store.models;

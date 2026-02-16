@@ -996,11 +996,12 @@ patch(PosOrder.prototype, {
             return { discountable: 0, discountablePerTax: {} };
         }
         const taxKey = cheapestLine.tax_ids.map((t) => t.id);
+        const discountable = cheapestLine
+            .getAllLinesInCombo()
+            .reduce((acc, curr) => acc + curr.price_unit, 0);
         return {
-            discountable: cheapestLine.comboTotalPriceWithoutTax,
-            discountablePerTax: Object.fromEntries([
-                [taxKey, cheapestLine.comboTotalPriceWithoutTax],
-            ]),
+            discountable,
+            discountablePerTax: Object.fromEntries([[taxKey, discountable]]),
         };
     },
     /**

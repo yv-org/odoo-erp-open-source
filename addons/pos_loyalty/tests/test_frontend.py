@@ -2672,6 +2672,10 @@ class TestUi(TestPointOfSaleHttpCommon):
         )
 
     def test_cheapest_product_tax_included(self):
+        """
+        When tax is included in the price of the cheapest product,
+        the discount is applied on the total, i.e. on the price incl.
+        """
         tax_01 = self.env['account.tax'].create({
                 "name": "Tax 1",
                 "amount": 10,
