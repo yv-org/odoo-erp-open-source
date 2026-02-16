@@ -148,7 +148,7 @@ class AccountAnalyticLine(models.Model):
         return self.order_id.order_line.filtered(
             lambda line: line.product_id == self.product_id
             and line.product_uom_id == self.product_uom_id
-            and line._is_reinvoicing_line()
+            and line._is_analytic_reinvoice_line()
         )[:1]
 
     def _create_so_line(self):
@@ -170,9 +170,11 @@ class AccountAnalyticLine(models.Model):
         }
 
         if self.product_id.expense_policy == 'cost':
-            product = self.product_id.with_company(self.order_id.company_id)
-            values['price_unit'] = product.currency_id._convert(
-                product.standard_price, self.order_id.currency_id, round=False
+            values['price_unit'] = self.product_id._price_compute(
+                'standard_price',
+                uom=self.product_uom_id,
+                currency=self.order_id.currency_id,
+                company=self.order_id.company_id
             )
 
         return self.env['sale.order.line'].create(values)
@@ -187,7 +189,7 @@ class AccountAnalyticLine(models.Model):
         of the `qty_delivered` field on the linked so lines .
         """
         for line in self.filtered(lambda line: line.so_line):
-            if not line.so_line._is_reinvoicing_line():
+            if not line.so_line._is_analytic_reinvoice_line():
                 continue
             if (
                 line.product_id.expense_policy == 'cost'
