@@ -500,9 +500,10 @@ class TestItEdiExport(TestItEdi):
         self._assert_export_invoice(invoice, 'test_export_invoice_with_two_downpayments.xml')
 
     @freeze_time('2025-03-07')
-    def test_send_prezzo_unitario_converted_to_company_currency(self):
+    def test_export_invoice_in_foreign_currency(self):
         """
         Test that the prezzo unitario is converted to the company currency when the invoice is in a foreign currency
+        Also Test that the ImportoTotaleDocumento is correctly converted to the company currency
         """
         usd = self.env.ref('base.USD')
         self.env['res.currency.rate'].create({
