@@ -63,8 +63,16 @@ class AccountMoveLine(models.Model):
         if original_line:
             return original_line.price_unit
 
+<<<<<<< 30c8cd5b214259effe8717a5568daa0c1ddc518b
         if self.product_id.cost_method in ['standard', 'average']:
             return self.product_id.standard_price
+||||||| 877672c371092a470f63fdcd7eff5ee92d1ff080
+        if not self.product_id:
+            return self.price_unit
+=======
+        if not self.product_id or self.product_uom_id.is_zero(self.quantity):
+            return self.price_unit
+>>>>>>> 7b3f55fb93e20393bf1461b77550bd30b8cd6ded
 
         # FIFO
         moves = self._get_stock_moves().filtered(lambda m: m.state == 'done')
