@@ -681,7 +681,16 @@ class HTML_Editor(Controller):
             width, height = (str(size) for size in img.size)
         root = etree.fromstring(svg)
 
-        if root.attrib.get("data-forced-size"):
+        namespaces = {'svg': 'http://www.w3.org/2000/svg'}
+        if root.attrib.get("data-aspect-ratio-crop") and \
+            (image_elem := root.find('.//svg:image', namespaces)) is not None:
+            image_elem.attrib.update({
+                'width': '100%',
+                'height': '100%',
+                'preserveAspectRatio': 'xMidYMid slice',
+            })
+
+        if root.attrib.get("data-forced-size") or root.attrib.get("data-aspect-ratio-crop"):
             # Adjusts the SVG height to ensure the image fits properly within
             # the SVG (e.g. for "devices" shapes).
             svgHeight = float(root.attrib.get("height"))
