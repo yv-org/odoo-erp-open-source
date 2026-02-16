@@ -232,8 +232,33 @@ class ProductProduct(models.Model):
         # pre-compute bom lines and identify missing kit components to prefetch
         bom_sub_lines_per_kit = {}
         prefetch_component_ids = set()
-        for product in bom_kits:
-            __, bom_sub_lines = bom_kits[product].explode(product, 1)
+        # memoize explode calls as we are using bom_sub_lines that depends only on the bom.
+        exploded_values = {}
+
+        def get_explodable_variants(boms):
+            # Return set of variants containing variants whose bom has to be exploded.
+            explodable_variants = set()
+            for bom in boms.filtered(lambda b: b.bom_line_ids):
+                line_by_product = {}
+                for line in bom.bom_line_ids:
+                    seen_line = line_by_product.get(line.product_id)
+                    if not seen_line:
+                        line_by_product[line.product_id] = line
+                    else:
+                        line_qty = line.product_uom_id._compute_quantity(line.product_qty, seen_line.product_uom_id, raise_if_failure=False)
+                        if line_qty != seen_line.product_qty and seen_line.bom_product_template_attribute_value_ids != line.bom_product_template_attribute_value_ids:
+                            seen_line_variants = set(seen_line.bom_product_template_attribute_value_ids.ptav_product_variant_ids.ids)
+                            line_variants = set(line.bom_product_template_attribute_value_ids.ptav_product_variant_ids.ids)
+                            explodable_variants.update(seen_line_variants.symmetric_difference(line_variants))
+            return explodable_variants
+        explodable_variants = get_explodable_variants(self.env['mrp.bom'].concat(*bom_kits.values()))
+        for product, bom in bom_kits.items():
+            exploded_lines = ()
+            if not exploded_values.get(bom) or product.id in explodable_variants:
+                exploded_lines = bom_kits[product].explode(product, 1)
+                if product.id not in explodable_variants:
+                    exploded_values[bom] = exploded_lines
+            __, bom_sub_lines = exploded_lines or exploded_values[bom]
             bom_sub_lines_per_kit[product] = bom_sub_lines
             for bom_line, __ in bom_sub_lines:
                 if bom_line.product_id.id not in qties:
