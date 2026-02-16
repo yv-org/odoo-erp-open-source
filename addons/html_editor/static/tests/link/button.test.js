@@ -15,7 +15,15 @@ import { contains, onRpc } from "@web/../tests/web_test_helpers";
 import { setupEditor, testEditor } from "../_helpers/editor";
 import { cleanLinkArtifacts, unformat } from "../_helpers/format";
 import { getContent, setSelection } from "../_helpers/selection";
+<<<<<<< 9946030d48c307806b4da26bc7149f9aa48cb49f
 import { insertText } from "../_helpers/user_actions";
+||||||| fb1390bd946fb19bf9c91c7e9a05037dd28bdd6f
+import { insertText } from "../_helpers/user_actions";
+import { onRpc } from "@web/../tests/web_test_helpers";
+=======
+import { deleteBackward, insertText } from "../_helpers/user_actions";
+import { onRpc } from "@web/../tests/web_test_helpers";
+>>>>>>> 73c41fb1358e52e33f7e5546af9ae26fbe608521
 
 describe("button style", () => {
     test("editable button should have cursor text", async () => {
@@ -416,6 +424,7 @@ describe("button edit", () => {
         );
     });
 });
+<<<<<<< 9946030d48c307806b4da26bc7149f9aa48cb49f
 
 test("button should never contain selection placeholder", async () => {
     await testEditor({
@@ -425,3 +434,17 @@ test("button should never contain selection placeholder", async () => {
             '<button style="display: block" contenteditable="true"><div style="display: block" contenteditable="false">a</div></button>',
     });
 });
+||||||| fb1390bd946fb19bf9c91c7e9a05037dd28bdd6f
+=======
+
+test.tags("firefox");
+describe("firefox", () => {
+    test("text should be inserted inside link after backspace", async () => {
+        const { el, editor } = await setupEditor('<p><a href="#">link</a>t[]est</p>');
+        deleteBackward(editor);
+        deleteBackward(editor);
+        await insertText(editor, "X");
+        expect(cleanLinkArtifacts(getContent(el))).toBe('<p><a href="#">linX[]</a>est</p>');
+    });
+});
+>>>>>>> 73c41fb1358e52e33f7e5546af9ae26fbe608521
